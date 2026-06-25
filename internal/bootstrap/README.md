@@ -1,9 +1,21 @@
 # internal/bootstrap
 
-One-shot etcd seeding on agent startup.
+Однократная инициализация etcd при запуске агента.
 
-`Bootstrapper.Ensure` writes initial cluster state to etcd using `TryPutIfAbsent` for shared keys (cluster config, role definitions, management group config, desired state) so only the first node to start wins. Node-own config (`config/nodes/{id}`) uses plain `Put` so name and membership changes propagate on restart.
+`Bootstrapper.Init` - точка входа. Выполняет шаги в следующем порядке:
 
-The initial `desired` document seeded for each management group is `state=passive, managed=false`. This means a freshly joined node is passive and outside controller authority until an operator explicitly enables it. The first node to write wins (`TryPutIfAbsent`); subsequent agents do not overwrite an already-managed group.
+1. **checkNodeIdentity** - определяет идентичность текущего узла (`machine_id` из `/etc/machine-id`, внешний IPv4, hostname) и сверяет с уже записанной регистрацией `config/nodes/{node_id}`. Если узел ранее не регистрировался - продолжает. Если регистрация существует и `machine_id` совпадает и `hostname` совпадает - легитимный рестарт, продолжает. Любое расхождение - hard fail с выводом обеих сторон конфликта.
 
-Bootstrap does not create role actual/health keys — those are runtime keys owned by the session lease and must not exist in etcd between agent restarts.
+2. **initClusterConfig** - записывает общекластерные параметры в `config/_meta` через `TryPutIfAbsent` - побеждает первый запущенный узел.
+
+3. **initClusterGroup** - записывает конфигурацию каждой кластерной группы в `config/cluster_groups/{cg}/_meta` через `TryPutIfAbsent`.
+
+4. **initRole** - записывает определение роли (акторы, таймауты) в `config/roles/{role_id}` через `TryPutIfAbsent`.
+
+5. **initNode** - записывает конфигурацию узла в `config/nodes/{node_id}` через обычный `Put` (не `TryPutIfAbsent`), чтобы изменения имени, членства и идентичности (`machine_id`, `ipv4`, `hostname`) из локального конфига применялись при каждом перезапуске.
+
+6. **initMembership** - записывает конфигурацию management group и начальный `desired` документ через `TryPutIfAbsent`.
+
+Начальный `desired` документ для каждой management group: `state=passive, managed=false`. Свежеподключенный узел пассивен и находится вне зоны управления контроллера до явного включения оператором.
+
+Bootstrap не создает ключи actual/health ролей - они являются runtime-ключами, привязанными к сессионному lease, и не должны существовать в etcd между перезапусками агента.

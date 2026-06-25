@@ -1,13 +1,68 @@
 # internal/web
 
-Embedded single-page dashboard served at `/`.
+Встроенные одностраничные приложения. HTML, JS и CSS встроены в исходные файлы Go как строковые константы; статические ресурсы (SVG-иконки) встроены через `embed.FS`.
 
-The HTML, JS, and CSS are inlined in `page.go` via `go:embed` (or a string constant). The UI connects to `/api/v1/stream` via `EventSource` and re-renders on each SSE message without page reload.
+## Страницы
 
-Displays:
-- Cluster metadata and leadership.
-- Cluster groups and management groups with desired/actual/health state.
-- Per-node role state.
-- Registry and session status of connected agents.
+| Файл | Маршрут | Доступ | Описание |
+|---|---|---|---|
+| `state_page.go` | `/` | auth | Дашборд состояния кластера в реальном времени |
+| `config_page.go` | `/config` | operator+ | Просмотр конфигурации кластера |
+| `users_page.go` | `/users` | administrator | Управление пользователями |
+| `login_page.go` | `/login` | публичный | Страница входа |
 
-Not implemented: UI-driven commands, config editor, history/diff view.
+## Навигация
+
+Левый рейл (56 px) присутствует на всех страницах и содержит логотип и иконки навигации. Видимость иконок управляется ролью пользователя через `applyNavRole(role)`:
+
+| Иконка | Маршрут | Минимальная роль |
+|---|---|---|
+| `node-tree_16.svg` | `/` | viewer |
+| `config_24.svg` | `/config` | operator |
+| `user-badge-gear_24.svg` | `/users` | administrator |
+
+Роль поступает из поля `current_role` SSE-потока (`/api/v1/stream`). Иконки с недостаточным уровнем доступа скрыты через `display:none`.
+
+## Дашборд (`state_page.go`)
+
+Подключается к `/api/v1/stream` через `EventSource` и перерисовывается при каждом SSE-событии без перезагрузки страницы. Отображает:
+- Метаданные кластера и информацию о лидерстве.
+- Кластерные группы и группы управления с состоянием desired/actual/health.
+- Состояние ролей на каждом узле.
+- Статус регистрации и сессий подключенных агентов.
+- Имя текущего пользователя и кнопку Logout в заголовке.
+- Элементы управления командами (promote, demote, disable, enable, force_passive) — скрыты для роли `viewer`.
+
+## Страница конфигурации (`config_page.go`)
+
+Загружает снимок конфигурации через `GET /api/v1/config` при открытии. Отображает:
+- Навигацию по секциям: etcd, cluster, cluster_groups, nodes, management_groups, roles.
+- Ключи и значения выбранной секции.
+
+Дополнительно подключается к SSE-потоку для получения роли пользователя (применение `applyNavRole`).
+
+## Страница управления пользователями (`users_page.go`)
+
+Доступна только пользователям с ролью `administrator`. Подключается к SSE-потоку для заголовка (имя/logout) и роли навигации.
+
+Левая панель — список пользователей (имя + роль), кнопка «Add User».  
+Правая панель — форма редактирования:
+- Username (readonly при редактировании, редактируемый при создании)
+- Password (опционально при редактировании; обязательно при создании)
+- Role selector (`administrator` / `operator` / `viewer`); заблокирован если пользователь имеет роль `administrator`
+
+Ограничения UI:
+- Нельзя удалить себя (кнопка Delete заблокирована)
+- Нельзя удалить последнего пользователя (кнопка Delete заблокирована)
+- При смене своего пароля: страница перенаправляется на `/login` после успешного сохранения (сервер инвалидирует сессию)
+
+Все записи идут через `POST /api/v1/commands` (команды `update_user` / `delete_user`). Список пользователей загружается через `GET /api/v1/users`.
+
+## Страница входа (`login_page.go`)
+
+Статическая страница с формой Username / Password. После успешного POST на `/api/v1/login` перенаправляет на `/`. Макет идентичен остальным страницам (рейл + основная область), но иконки навигации отсутствуют.
+
+## Не реализовано
+
+- Редактор конфигурации (просмотр конфигурации реализован, редактирование — нет)
+- Просмотр истории команд

@@ -1,19 +1,41 @@
-// Package logging constructs zap loggers from config and attaches component tags.
+// Пакет logging создает zap-логгеры из конфига и добавляет теги компонентов.
 package logging
 
 import (
 	"errors"
+	"fmt"
 	"os"
+	"time"
 
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
+	"gopkg.in/yaml.v3"
 )
 
+// Duration оборачивает time.Duration для поддержки YAML-анмаршалинга строк вида "30s".
+type Duration struct {
+	time.Duration
+}
+
+func (d *Duration) UnmarshalYAML(value *yaml.Node) error {
+	var raw string
+	if err := value.Decode(&raw); err != nil {
+		return err
+	}
+	parsed, err := time.ParseDuration(raw)
+	if err != nil {
+		return fmt.Errorf("invalid duration %q: %w", raw, err)
+	}
+	d.Duration = parsed
+	return nil
+}
+
 type Config struct {
-	Level   string `yaml:"level"`
-	Format  string `yaml:"format"`
-	Console bool   `yaml:"console"`
-	File    string `yaml:"file"`
+	Level              string   `yaml:"level"`
+	Format             string   `yaml:"format"`
+	Console            bool     `yaml:"console"`
+	File               string   `yaml:"file"`
+	HeartbeatLogPeriod Duration `yaml:"heartbeat_log_period"`
 }
 
 func New(cfg Config) (*zap.Logger, error) {

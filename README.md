@@ -1,228 +1,263 @@
 # cluster-tumbler
+*tumbler (eng) - тумблер, переключатель, неваляшка, акробат... большой стакан*
 
-**Decentralised high-availability cluster management platform built on a peer agent network with a reactive event model and distributed configuration in etcd.**
+**Распределенная децентрализованная платформа управления on-premise инфраструктурой, построенная как сеть равноправных агентов с реактивной событийной моделью и распределенной конфигурацией в etcd.**
 
-Each node runs an identical agent binary. Agents synchronise state through etcd using a watch-based event mechanism and reactively apply configuration prescriptions (desired states). Every node exposes its own built-in HTTP API and a draft monitoring Web UI, making the system resilient to single-node failures and independent of any central management server.
+Данный проект предназначен для оркестрации on-premise архитектур, когда компоненты (роли) не поддерживают механизмы согласования, резервирования и переключения между собой. Используя гибкие методы конфигрурирования на основании кластерных групп (cluster group) и входящих в них групп управления (management group) может быть настроен практически для любой инфраструктурной схемы.
 
----
+Решение представлено в виде легковесного сервиса запускающегося на каждом контролируемом узле (node) в составе управляемого кластера (cluster). Агенты синхронизируют состояние через etcd с помощью механизма watch и реактивно применяют конфигурационные предписания (desired state) приводя текущий статус (state) в соответствии с предписанием. 
 
-## Architecture
+Каждый узел предоставляет встроенный HTTP API и веб-интерфейс управления и мониторинга, который опционально может быть выключен на некоторых узлах для развертывания в недоверенных сетевых сегментах. 
 
-```
-  Node 1 (agent)          Node 2 (agent)          Node N (agent)
-  ┌──────────────┐        ┌──────────────┐        ┌──────────────┐
-  │  Web UI      │        │  Web UI      │        │  Web UI      │
-  │  HTTP API    │        │  HTTP API    │        │  HTTP API    │
-  │  Role workers│        │  Role workers│        │  Role workers│
-  │  Session mgr │        │  Session mgr │        │  Session mgr │
-  │  [Controller]│        │  [Controller]│        │  [Controller]│
-  └──────┬───────┘        └──────┬───────┘        └──────┬───────┘
-         │                       │                       │
-         └───────────────────────┼───────────────────────┘
-                                 │
-                          ┌──────▼──────┐
-                          │    etcd     │
-                          └─────────────┘
-```
+Децентрализация делает систему отказоустойчивой и не зависящей от сервера управления. Агент не имеет представления о методах управления ролью (role), он использует для проверок состояний и упрвляющих воздействий специальные модули - исполняемые файлы, в которых заложена логика проверок и выполнения действий для приведения роли в ожидаемое состояние. В поставке агента идут ряд модулей для известных ролей, но так же могут быть подключены другие, для определенной пользователем роли.
 
-One agent per cluster holds the **leadership lease** and runs the **controller** — the reconciliation loop that aggregates state and applies failover policy. All other agents run role workers only. Leadership changes automatically on lease expiry.
+Пример тестовых запусков и описание окна управления описан в разделе [тестовый запуск](./test/README.md)
+<a id="test-runs"></a>
 
 ---
 
-## Core Concepts
+
+## Основные концепции
+
+Один из пула агентов в кластере удерживает **lease лидерства** и запускает **controller** - процесс обеспечивающий цикл согласования, агрегирующий состояния представленные другими узлами и управляющий предписаниями в соответствии с политикой failover (auto|manual) и режимами active-active или active-passive. Все остальные агенты выполняют только воркеры (исполнители) ролей. Смена лидера ( узла выполняющего роль controller ) происходит автоматически, если текущий controller не смог подтвердить свое присутствие по истечении lease (времени жизни ключа лидера).
 
 ### Cluster
-The root of the etcd key tree. Identified by `cluster.id` in config.
+Корень дерева ключей в etcd. Идентифицируется параметром `cluster.id` в конфигурации.
 
 ### Cluster Group
-A logical management context — e.g. a geographic location, a service type, or an infrastructure layer.
+Логический контекст управления - например, географическая площадка (GeoCluster), или простое объединение резервных узлов (PostgresqlCluster). В одном кластере может быть несколько кластерных групп. Контекст кластерной группы объединяет **management groups** и управляет ими. Например, для GeoCluster может две группы DC1 и DC2 содержащих в своем составе множество узлов и при отказе одного из них, активная группа DC1 выключается и статус активной получает группа DC2
 ```
 /{cluster_id}/cluster/{cluster_group}
 ```
-Examples: `geo_dc`, `rabbitmq`, `corevm`
+Примеры: `geo_dc`, `rabbitmq`, `corevm`
 
 ### Management Group
-The unit of failover within a cluster group. Each management group has its own `desired` state and aggregated `actual`/`health`.
+Единица failover внутри cluster group. Каждая management group имеет собственный `desired` и агрегированные `actual`/`health`.
 ```
 /{cluster_id}/cluster/{cluster_group}/{management_group}
 ```
-Examples (DC scenario): `geo_dc/DC1`, `geo_dc/DC2`
-Examples (instance scenario): `rabbitmq/node1`, `rabbitmq/node2`
+Примеры (DC-сценарий): `geo_dc/DC1`, `geo_dc/DC2`
+Примеры (instance-сценарий): `rabbitmq/node1`, `rabbitmq/node2`
 
-### Desired / Actual / Health States
+### Desired / Actual / Health
 
-**Desired** — the prescribed state for a management group, set by the controller or via the API:
+**Desired** - предписанное состояние management group, устанавливается контроллером или через API:
 
-| Value | Meaning |
+| Значение | Смысл |
 |---|---|
-| `active` | Group should be active |
-| `passive` | Group should be passive (standby) |
+| `active` | Группа должна быть активна |
+| `passive` | Группа должна быть пассивна (резерв) |
 
-An additional boolean flag `managed` controls whether the group is under controller authority. When `false` (default at bootstrap), the controller skips the group and role workers run in probe-only mode — the group is observed but not controlled. When `true`, the controller manages the group normally. Use `disable` to set `managed=false`; use `enable` or `force_passive` to restore `managed=true`.
+Дополнительный булев флаг `managed` определяет, выполняются ли управляющие воздействия на группу со стороны входящих в нее агентов. При значении `false` (умолчание при bootstrap), контроллер пропускает группу, а воркеры ролей работают в режиме только наблюдения - группа отслеживается, но не управляется. Когда `true`, группа находится под нормальным управлением. Для управления контролем используются команды API `disable` для установки `managed=false`; `enable` или `force_passive` - для восстановления `managed=true`.
 
-**Actual** — the observed aggregate state of all roles in the group:
-`active` · `passive` · `starting` · `stopping` · `failed`
+**Actual** - наблюдаемое агрегированное состояние всех ролей в группе:
+`active` · `passive` · `promoting` · `demoting` · `failed`
 
 **Health**: `ok` · `warning` · `failed`
 
 ### Role
 
-Each management group defines a list of roles (e.g. `core`, `mc`, `postgresql`). Each role is executed by a worker on every member node and transitions through states using **actor scripts**.
+Каждая management group определяет список ролей (например, `core`, `mc`, `postgresql`). Каждая роль выполняется воркером на каждом узле-члене с помощью ассоциированных **скриптов-акторов** (исполняемых модулей) которые обеспечивают контроль и переход между состояниями.
 
 ### Actors
 
-Each role is driven by up to five actor scripts:
+Управление каждой ролью описывается пятью скриптами-акторами:
 
-| Actor | Purpose |
+| Параметр конфигурации | Назначение |
 |---|---|
-| `probe_active` | Check if role is active; exit 0 = already active |
-| `set_active` | Transition role to active |
-| `probe_passive` | Check if role is passive; exit 0 = already passive |
-| `set_passive` | Transition role to passive |
-| `force_stop` | Emergency stop used on converge timeout |
+| `role.actors.probe_active` | Проверить, активна ли роль; exit 0 = уже активна. Вывод std перехватывается и сохраняется в details поле health |
+| `role.actors.set_active` | Перевести роль в активное состояние |
+| `role.actors.probe_passive` | Проверить, пассивна ли роль; exit 0 = уже пассивна. Вывод std перехватывается и сохраняется в details поле health |
+| `role.actors.set_passive` | Перевести роль в пассивное состояние |
+| `role.actors.force_stop` | Аварийная остановка при истечении converge timeout (времени допустимого ожидания состояния) |
 
-Scripts receive context via environment variables: `CT_ACTOR`, `CT_CLUSTER_GROUP`, `CT_MANAGEMENT_GROUP`, `CT_NODE_ID`, `CT_ROLE`, `CT_DESIRED`.
+Скрипты могут получать контекст через переменные окружения: `CT_ACTOR`, `CT_CLUSTER_GROUP`, `CT_MANAGEMENT_GROUP`, `CT_NODE_ID`, `CT_ROLE`, `CT_DESIRED`.
+Также при описании подключения модуля доступно определение параметров командной строки. Таким образом, при несложных сценариях, возможно использование одного физического модуля параметризуемого для разных задач.
 
-Convergence loop: **probe → (if not done) → set → retry** until success or `timeouts.converge` expires.
+Цикл сближения состояний (конвергенции): **probe -> (если не готово) -> set -> retry** до успеха или истечения времени определенном в параметре конфигурации `role.{role id}.timeouts.converge`.
 
 ---
 
-## Configuration
+## Конфигурация
 
-A single YAML file per node. Key sections:
+Конфигурирование запуска узла, описание кластера и ролей, происходит через загрузку одного или нескольких YAML файлов указанных через параметр запуска **--config**.
+Детали конфигурирования можно прочитать в разделе [конфигурация](internal/config/config.md)
 
-```yaml
-etcd:
-  endpoints: ["10.20.248.77:2379"]
-  dial_timeout: 3s
-  retry_interval: 1s
+Режим работы ролей (`active_passive` / `active_active`) задается в секции `management_groups.<id>.mode` (базовый режим для всех ролей MG) и/или переопределяется для конкретных ролей в `management_groups.<id>.role_settings.<role>.mode`. Если `mode` не задан - все роли работают в `active_passive`.
 
-api:
-  listen: ":5080"
-  # token: "secret"       # optional Bearer token for /api/v1/*
 
-cluster:
-  id: my_cluster
-  name: "My Cluster"
-  groups:
-    geo_dc:
-      name: "Geographic DC"
-  failover_mode: manual   # or: automatic
-  leader_ttl: 2s
-  leader_renew_interval: 500ms
-  session_ttl: 30s
+### Ограничение функциональности узла (небезопасные зоны)
 
-node:
-  node_id: node1
-  name: "Node 1"
-  actors_base_dir: "."    # base directory for relative actor paths
-  disable_api: false        # set true to suppress HTTP API and Web UI on this node
-  managedler: false # set true to exclude this node from leader election
-
-  memberships:
-    - cluster_group: geo_dc
-      management_group: DC1
-
-management_groups:
-  geo_dc:
-    DC1:
-      priority: 1         # lower = preferred in automatic failover
-      roles:
-        - core
-        - mc
-
-roles:
-  defaults:               # applied to all roles unless overridden
-    timeouts:
-      exec: 5s
-      converge: 10s
-      retry_interval: 1s
-      check_interval: 5s
-      details_max_size: 4096
-
-  core:
-    name: "Core Service"
-    actors:
-      probe_active:  "scripts/probe_active.sh core"
-      set_active:    "scripts/set_active.sh core"
-      probe_passive: "scripts/probe_passive.sh core"
-      set_passive:   "scripts/set_passive.sh core"
-      force_stop:    "scripts/force_stop.sh core"
-```
-
-Actor commands accept both string (`"script.sh arg"`) and list (`["script.sh", "arg"]`) YAML forms.
-
-### Restricting a Node (Unsafe Zones)
-
-`node.disable_api` and `node.managedler` are intended for agents deployed in untrusted network zones. The corresponding CLI flags override the config file values at startup:
+`node.disable_api` и `node.disable_controller` опции конфигурации предназначены для агентов, развернутых в недоверенных сетевых зонах. Соответствующие CLI-флаги переопределяют значения из файла конфигурации при запуске:
 
 ```bash
---disable-api         # do not start HTTP API and Web UI
---disable-controller  # do not participate in leader election
+--disable-api         # не запускать HTTP API и Web UI
+--disable-controller  # не участвовать в выборах лидера
 ```
 
-> **Warning:** Every node with `managedler: true` reduces the number of candidates for the controller role. If all nodes in a cluster have it set, automatic failover stops working entirely. Use these options only for nodes in untrusted zones where the security risk outweighs the redundancy benefit.
+> **Предупреждение:** Каждый узел с `node.disable_controller: true` уменьшает число кандидатов на роль контроллера. Если все узлы кластера имеют этот флаг, автоматический failover полностью перестает работать. Используйте эти опции только для узлов в недоверенных зонах, где риск безопасности перевешивает пользу от дублирования.
 
 ---
 
-## etcd Key Hierarchy
+## Иерархия ключей etcd
 
 ```
 /{cluster_id}/cluster/
   leadership
-  registry/{node_id}              # node registration (persistent)
-  session/{node_id}               # node liveness (session lease-bound)
-  config/_meta                    # cluster config document
-  config/nodes/{node_id}
+  session/{node_id}                        # liveness агента (привязан к session lease)
+  config/_meta                             # документ конфигурации кластера (id, name, failover_mode, version, ...)
+  config/nodes/{node_id}                   # конфигурация узла (management_groups, roles, version, hostname, ipv4, ...)
   config/roles/{role_id}
   config/cluster_groups/{cg}/_meta
-  config/cluster_groups/{cg}/{mg} # management group config (priority, roles)
-  commands/{command_id}           # pending/running command queue
-  commands_history/{command_id}   # archived completed/failed commands
-  {cluster_group}/{mg}/desired
-  {cluster_group}/{mg}/actual
-  {cluster_group}/{mg}/health
-  {cluster_group}/{mg}/{node_id}/{role}/actual
-  {cluster_group}/{mg}/{node_id}/{role}/health
+  config/cluster_groups/{cg}/{mg}          # конфиг management group (priority, roles)
+  commands/{command_id}                    # очередь ожидающих/выполняемых команд
+  commands_history/{command_id}            # архив выполненных/упавших команд
+  registry/group/{cg}/switchover           # фаза переключения (присутствует только во время switchover)
+  registry/group/{cg}/{mg}/desired         # желаемое состояние management group
+  registry/group/{cg}/{mg}/state           # фактическое состояние + health (объединены)
+  registry/group/{cg}/{mg}/{node_id}/{role}/desired # per-role desired (только при упорядоченном переключении, только active-passive роли)
+  registry/group/{cg}/{mg}/{node_id}/{role}/state  # состояние роли + health (объединены)
 ```
 
 ---
 
-## Priority-Based Failover
+## Режимы работы кластерной группы active-passive
+### Failover Mode
 
-When `failover_mode: automatic` the controller on each reconcile cycle:
-1. Collects all management groups within a cluster group.
-2. Excludes groups with `health=failed` or `actual=failed`.
-3. Finds the lowest `priority` value among available groups.
-4. Sets `desired=active` for all groups at that priority; `desired=passive` for the rest.
+Поведение контроллера при сбоях и при включении групп определяется параметром `failover_mode` в конфигурации кластера.
 
-If multiple groups share the best priority they all become `active` simultaneously.
+#### `failover_mode: manual`
 
-### Controller State Aggregation Rules
+Контроллер **не принимает автономных решений** об активации групп. Оператор явно управляет состоянием через команды:
 
-| Role states observed | Group actual | Group health |
+| Ситуация | Поведение контроллера |
+|---|---|
+| Активная группа перешла в `failed` | Ничего не меняет. Группа остается с `desired=active, actual=failed`. Ждет вмешательства администратора. |
+| `enable` после `failed` | Группа возвращается под управление, роли конвергируют к `passive`. Автоматической активации нет. |
+| `demote DC1` | Только остановка: группа переводится в `desired=passive`. Замена не выбирается и не запускается. |
+| `promote DC2` | Полное двухфазное переключение: сначала demoting текущей активной, затем promoting DC2 (аналогично `automatic`). |
+
+Пока любая группа находится в состоянии `actual=demoting` или `actual=promoting`, кнопки `promote` заблокированы на всех группах (reason: `"transitioning"`). После завершения перехода - `promote` доступен.
+
+#### `failover_mode: automatic`
+
+Контроллер самостоятельно поддерживает наличие ровно одной активной managed-группы:
+
+| Ситуация | Поведение контроллера |
+|---|---|
+| Активная группа перешла в `failed` | Меняет приоритеты, инициирует switchover на следующую доступную managed-группу. |
+| `enable` при отсутствии других активных групп | После конвергенции к `passive` контроллер автоматически продвигает группу до `active`. |
+| `enable` при наличии другой активной группы | Группа остается `passive` (или контроллер инициирует switchover если у нее более высокий приоритет). |
+| `demote DC1` | Поиск замены (`managed=true`, `actual=passive`, `health=ok`, наивысший приоритет), обмен приоритетами, двухфазный switchover. |
+| `promote DC2` | То же что в `manual`. |
+
+
+### Правила агрегации состояния контроллером
+
+| Наблюдаемые состояния ролей | Group actual | Group health |
 |---|---|---|
-| All active, none passive | `active` | `ok` |
-| All passive, none active | `passive` | `ok` |
-| Mix of active and passive | `failed` | `failed` |
-| Any starting | `starting` | `warning` |
-| Any stopping | `stopping` | `warning` |
-| Any failed | `failed` | `failed` |
-| Expected role keys missing | `failed` | `failed` |
+| Все active, нет passive | `active` | `ok` |
+| Все passive, нет active | `passive` | `ok` |
+| Есть и active, и passive | `failed` | `failed` |
+| Есть promoting | `promoting` | `warning` |
+| Есть demoting | `demoting` | `warning` |
+| Есть failed | `failed` | `failed` |
+| Ожидаемые ключи ролей отсутствуют | `failed` | `failed` |
 
 ---
 
-## Running
+## API
+
+Все эндпоинты кроме `/login`, `/assets/*` и `POST /api/v1/login` требуют аутентификации. Поддерживаются три механизма: Bearer-токен сессии (`Authorization: Bearer <token>`), HTTP Basic Auth (без создания сессии) и cookie `ct_session`.
+
+| Метод | Путь | Доступ | Описание |
+|---|---|---|---|
+| `POST` | `/api/v1/login` | публичный | Вход; принимает `{username, password}`; устанавливает cookie `ct_session`; возвращает `{username, role}` |
+| `POST` | `/api/v1/logout` | auth | Выход; удаляет сессию; сбрасывает cookie |
+| `GET` | `/api/v1/state` | auth | Полное состояние кластера в JSON формате |
+| `GET` | `/api/v1/stream` | auth | SSE-поток; отправляет обновленное состояние при каждом изменении в etcd; содержит `current_user` и `current_role` |
+| `POST` | `/api/v1/commands` | operator+ | Постановка команды управления в очередь; обрабатывается потребителем на лидере |
+| `GET` | `/api/v1/config` | auth | Агрегат конфигурации кластера из etcd в JSON формате |
+| `GET` | `/api/v1/users` | administrator | Список пользователей без хэшей паролей |
+
+### POST /api/v1/commands
+
+Поддерживается шесть типов команд:
+
+| Тип | Действие |
+|---|---|
+| `promote` | Обмен приоритетами - целевая группа становится наивысшего приоритета; контроллер выполняет двухфазное переключение. Одинаково в обоих режимах. Блокируется, если любые две группы имеют одинаковый приоритет |
+| `demote` | **Manual**: только останавливает указанную группу (`desired=passive`), замена не запускается. **Automatic**: выбирает лучшего пассивного кандидата и инициирует полное двухфазное переключение. Блокируется, если группа уже имеет `desired=passive` |
+| `disable` | Установка `managed=false`, сохраняя текущее `desired` - вывод группы из зоны управления; воркеры переходят в режим только наблюдения |
+| `enable` | Установка `managed=true`, сохраняя текущее `desired` - возврат группы под нормальное управление; обратная операция к `disable` |
+| `force_passive` | Требует `managed=false`; записывает `desired=passive, managed=true` - воркеры выполняют `set_passive` и останавливают сервисы. Для active-passive групп: требует также `desired=active`. Для active-active групп: принудительная остановка независимо от `desired` |
+| `remove_node` | Удаляет постоянную регистрацию узла из `config/nodes/{node_id}`. Блокируется, если сессия узла активна (агент онлайн). Используется для сброса идентичности перед переносом на новое железо |
+
+```bash
+# Продвинуть DC2 на высший приоритет (failover на конкретный узел)
+curl -k -X POST https://localhost:5080/api/v1/commands \
+  -H "Content-Type: application/json" \
+  -d '{"type":"promote","cluster_group":"geo_dc","management_group":"DC2"}'
+
+# Снять DC1 с активной роли (контроллер сам выберет замену)
+curl -k -X POST https://localhost:5080/api/v1/commands \
+  -H "Content-Type: application/json" \
+  -d '{"type":"demote","cluster_group":"geo_dc","management_group":"DC1"}'
+
+# Вывести DC1 на обслуживание
+curl -k -X POST https://localhost:5080/api/v1/commands \
+  -H "Content-Type: application/json" \
+  -d '{"type":"disable","cluster_group":"geo_dc","management_group":"DC1"}'
+
+# Вернуть DC1 под нормальное управление после обслуживания
+curl -k -X POST https://localhost:5080/api/v1/commands \
+  -H "Content-Type: application/json" \
+  -d '{"type":"enable","cluster_group":"geo_dc","management_group":"DC1"}'
+
+# Graceful-остановка сервисов на disabled-but-active DC1 перед обслуживанием
+curl -k -X POST https://localhost:5080/api/v1/commands \
+  -H "Content-Type: application/json" \
+  -d '{"type":"force_passive","cluster_group":"geo_dc","management_group":"DC1"}'
+
+# Удалить регистрацию остановленного узла (агент должен быть offline)
+curl -k -X POST https://localhost:5080/api/v1/commands \
+  -H "Content-Type: application/json" \
+  -d '{"type":"remove_node","node_id":"node1"}'
+```
+
+**Коды ответа:** `202 Accepted` - команда принята; `409 Conflict` - заблокирована текущим состоянием; `400 Bad Request` - некорректные параметры.
+
+**Ограничения `promote`:**
+- Заблокирован, если любые две группы имеют одинаковый приоритет (конфликт приоритетов делает обмен небезопасным).
+- Заблокирован, если любая active-passive группа в кластерной группе находится в состоянии `actual=promoting` или `actual=demoting` (кластер в процессе перехода; reason: `"transitioning"`).
+- Заблокирован, если смежная active-passive группа имеет `managed=false` и `actual=active` или `actual=promoting` (неуправляемую активную группу нельзя остановить контроллером; сначала выполните `force_passive`; reason: `"unmanaged_active"`).
+- Команда `promote` применима только к active-passive группам; active-active группы управляются через `force_passive` / `promote` (как возобновление после `force_passive`).
+
+**Ограничения `demote`:**
+- Заблокирован, если целевая группа уже имеет `desired=passive`.
+- Заблокирован, если целевая группа сама находится в состоянии `actual=promoting` или `actual=demoting`.
+- Только в `automatic` режиме: заблокирован, если нет доступного пассивного управляемого кандидата с `health=ok`.
+
+**Ограничения `force_passive`:**
+- Заблокирован, если `managed=true` - группа под нормальным управлением; используйте `demote`.
+- Для active-passive групп: заблокирован, если `desired=passive` - сервисы уже переводятся в пассивный режим.
+
+**Консистентность переключения:** контроллер использует двухфазный подход с персистентным состоянием в etcd. Фаза 1 - ожидает перехода останавливаемой группы в `actual=passive|failed`; Фаза 2 - активирует целевую группу. При истечении таймаута любой фазы процедура отменяется (abort). Состояние переключения сохраняется в ключе `registry/group/{cg}/switchover` и переживает перезапуск контроллера. Таймаут вычисляется из таймаутов ролей: `max(check_interval + converge + exec)` по всем ролям группы.
+
+## Запуск кластера
 
 ```bash
 go mod tidy
 
-# Node 1
+# Проверить версию бинарника
+go run ./cmd/main.go --version
+
+# Узел 1
 go run ./cmd/main.go \
   --config ./test/testdata/configs/config.node1.yaml \
   --etcd 10.20.248.77:2379
 
-# Node 2 — in an untrusted zone: no API, no controller
+# Узел 2 - в недоверенной зоне: без API, без контроллера
 go run ./cmd/main.go \
   --config ./test/testdata/configs/config.node2.yaml \
   --etcd 10.20.248.77:2379 \
@@ -230,132 +265,78 @@ go run ./cmd/main.go \
   --disable-controller
 ```
 
-`--etcd` is repeatable and overrides `etcd.endpoints` from the config file:
+Флаг `--etcd` можно указывать несколько раз; он переопределяет `etcd.endpoints` из файла конфигурации:
 ```bash
 go run ./cmd/main.go --config config.yaml \
   --etcd 10.20.248.77:2379 \
   --etcd 10.20.248.78:2379
 ```
 
----
-
-## API
-
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/api/v1/state` | Full cluster state as pretty-printed JSON |
-| `GET` | `/api/v1/stream` | Server-Sent Events stream; pushes updated state on every etcd change |
-| `POST` | `/api/v1/commands` | Enqueue a management command; processed by the leader consumer |
-
-All `/api/v1/*` endpoints accept an optional `Authorization: Bearer <token>` header when `api.token` is configured.
-
-### POST /api/v1/commands
-
-Five command types are supported:
-
-| Type | Action |
-|---|---|
-| `promote` | Swap priorities so the target group becomes highest-priority; controller performs two-phase switchover |
-| `demote` | Strip the specified active group of priority; auto-selects the best passive replacement (`managed=true`, `actual=passive`, `health=ok`, highest priority) and initiates switchover. If the group already has `desired=passive`, re-triggers passive convergence instead |
-| `disable` | Set `managed=false`, preserving the current `desired` state — removes the group from controller authority and switches role workers to probe-only mode |
-| `enable` | Set `managed=true`, preserving the current `desired` state — returns the group to normal management; inverse of `disable` |
-| `force_passive` | Requires `managed=false` and `desired=active`; writes `desired=passive, managed=true` so role workers run `set_passive` and bring services down before the group can be re-enabled |
-
-```bash
-# Promote DC2 to highest priority (failover to specific target)
-curl -X POST http://localhost:5080/api/v1/commands \
-  -H "Content-Type: application/json" \
-  -d '{"type":"promote","cluster_group":"geo_dc","management_group":"DC2"}'
-
-# Demote DC1 (controller auto-selects best passive replacement)
-curl -X POST http://localhost:5080/api/v1/commands \
-  -H "Content-Type: application/json" \
-  -d '{"type":"demote","cluster_group":"geo_dc","management_group":"DC1"}'
-
-# Re-trigger passive convergence on a stuck passive group
-curl -X POST http://localhost:5080/api/v1/commands \
-  -H "Content-Type: application/json" \
-  -d '{"type":"demote","cluster_group":"geo_dc","management_group":"DC1"}'
-
-# Take DC1 out of rotation (maintenance mode)
-curl -X POST http://localhost:5080/api/v1/commands \
-  -H "Content-Type: application/json" \
-  -d '{"type":"disable","cluster_group":"geo_dc","management_group":"DC1"}'
-
-# Return DC1 to normal management (re-enable after maintenance)
-curl -X POST http://localhost:5080/api/v1/commands \
-  -H "Content-Type: application/json" \
-  -d '{"type":"enable","cluster_group":"geo_dc","management_group":"DC1"}'
-
-# Gracefully stop services on a disabled-but-active DC1 before maintenance
-curl -X POST http://localhost:5080/api/v1/commands \
-  -H "Content-Type: application/json" \
-  -d '{"type":"force_passive","cluster_group":"geo_dc","management_group":"DC1"}'
-```
-
-**Response codes:** `202 Accepted` — command queued; `409 Conflict` — blocked by current state; `400 Bad Request` — invalid parameters.
-
-**`promote` constraints:**
-- Blocked if any sibling has `managed=false` and `actual=active` or `actual=starting` (unmanaged active group cannot be drained; use `force_passive` first).
-
-**`demote` constraints:**
-- Blocked if any group in the cluster group has `actual=starting` or `actual=stopping` (cluster is transitioning).
-- Blocked if no passive managed group with `health=ok` is available as replacement.
-- Passes without further checks when the target group already has `desired=passive`.
-
-**`force_passive` constraints:**
-- Blocked if `managed=true` — the group is under normal management; use `demote` instead.
-- Blocked if `desired=passive` — services are already targeted to be passive.
-
-**Switchover consistency:** the controller uses a two-phase approach — it waits for the stopping group to reach `actual=passive|failed` before activating the target. Wait timeout is derived from role timeouts: `max(check_interval + converge + exec)` across the group's roles.
 
 ---
 
 ## Web UI
 
-> **Draft.** The current UI is a preliminary implementation for state visibility only. Full UI development — including design, authentication, and control elements — is planned but not yet started.
+Доступен по адресу `https://<узел>:5080/`. Требует входа через страницу `/login`.
 
-Available at `http://<node>:5080/`
+| Страница | Маршрут | Доступ | Описание |
+|---|---|---|---|
+| Дашборд | `/` | viewer+ | Мониторинг и управление кластером в реальном времени |
+| Конфигурация | `/config` | operator+ | Просмотр конфигурации кластера из etcd |
+| Пользователи | `/users` | administrator | Управление пользователями (создание, редактирование, удаление) |
+| Вход | `/login` | публичный | Форма входа |
 
-The single-page dashboard connects to `/api/v1/stream` via `EventSource` and updates in real time without page reload. It shows:
-- Cluster metadata and current leader.
-- Cluster groups and management groups with desired/actual/health state.
-- Per-node role states with actor output details.
-- Registry and session status of all connected agents.
+Дашборд подключается к `/api/v1/stream` через `EventSource` и обновляется в реальном времени без перезагрузки страницы. Отображает:
+- Метаданные кластера (имя, версия кластера, текущий лидер).
+- Cluster groups и management groups, разделенные на секции active-passive и active-active, с состоянием desired/actual/health и флагом `managed`.
+- Состояние ролей на каждом узле с деталями вывода акторов.
+- Статус регистрации и сессий всех подключенных агентов с версиями.
+- Элементы управления командами (promote, demote, disable, enable, force_passive) — скрыты для роли `viewer`.
 
-Not yet implemented in UI:
-- Command controls (promote, demote, disable, enable, force_passive)
-- Config editor
-- History and diff view
-- Authentication / access control
+Левый рейл (56 px) присутствует на всех страницах. Иконки навигации показываются в зависимости от роли: `administrator` видит все три, `operator` — дашборд и конфигурацию, `viewer` — только дашборд.
+
+В UI не реализовано:
+- Редактор конфигурации
 
 ---
 
-## Implementation Status
+## Статус реализации
 
-### Implemented
-- Go binary; single process per node
-- etcd v3 adapter with watch-based state sync
-- In-memory `StateStore` (path-indexed tree)
-- Bootstrap — seeds etcd keys on first start
-- Registry / session lifecycle
-- Leadership election via etcd TTL lease
-- Controller state aggregation
-- Priority-based failover with two-phase switchover (stops current active before starting new)
-- Automatic priority swap on failure (`failover_mode: automatic`)
-- Real actor execution (probe→set convergence loop with timeout and retry)
-- `roles.defaults` — base timeouts/actors shared across roles
-- `actors_base_dir` — configurable base directory for actor paths
-- `--etcd` CLI flag (repeatable, overrides config)
-- `--disable-api` / `--disable-controller` CLI flags (unsafe zone support)
+### Реализовано
+- Go-бинарник; один процесс на узел
+- etcd v3 адаптер с watch-based синхронизацией состояния
+- In-memory `StateStore` (дерево с индексацией по пути)
+- Bootstrap - заполнение ключей etcd при первом запуске (`state=passive, managed=false`)
+- Lifecycle реестра и сессии
+- Выборы лидера через TTL lease в etcd
+- Агрегация состояния контроллером
+- Priority-based failover с двухфазным переключением и персистентным состоянием switchover в etcd (переживает перезапуск контроллера, abort при таймауте)
+- Автоматический обмен приоритетами при сбое (`failover_mode: automatic`)
+- Реальное выполнение акторов (цикл конвергенции probe->set с таймаутом и retry)
+- `roles.defaults` - базовые таймауты/акторы, общие для всех ролей
+- `actors_base_dir` - настраиваемая базовая директория для путей к акторам
+- Режим `active_active` для ролей: группа всегда остается активной, управляется через `force_passive` / `promote`
+- Флаг `--etcd` (повторяемый, переопределяет конфиг)
+- Флаги `--disable-api` / `--disable-controller` (поддержка небезопасных зон)
+- Флаг `--version` (выводит версию, коммит и время сборки)
+- Версионирование бинарника через `-ldflags` с поддержкой `git describe`; версия агента фиксируется в etcd (`config/nodes/{node_id}`) и в конфиге кластера (`config/_meta`)
+- Лидер управляет версией кластера: устанавливает при отсутствии, обновляет если версия кластера ниже версии лидера; понижение не допускается
+- `remote_addr` клиента фиксируется в модели команды (etcd) для аудита
 - JSON API (`/api/v1/state`)
-- SSE live-update stream (`/api/v1/stream`)
-- Command API (`/api/v1/commands`) — `promote`, `demote`, `disable`, `enable`, `force_passive` with leader-side consumer
+- SSE live-update поток (`/api/v1/stream`)
+- API команд управления (`/api/v1/commands`) - `promote`, `demote`, `disable`, `enable`, `force_passive`, `remove_node` с потребителем на стороне лидера
+- Проверка идентичности узла при bootstrap (`machine_id` + `hostname`): блокирует запуск на чужом железе с чужим конфигом
+- Web UI - мониторинг и управление в реальном времени
+- HTTPS API - TLS-поддержка через `api.cert_file` / `api.key_file` с резолвингом относительных путей
+- Аутентификация и сессии: Bearer-токен / Basic Auth / Cookie; скользящие сессии в etcd с абсолютным потолком `session_max_ttl`
+- Ролевой контроль доступа: `administrator` / `operator` / `viewer`; управление пользователями через `/users`
+- Команды `update_user` / `delete_user` — создание, обновление и удаление пользователей через API; пароли хэшируются HMAC-SHA512
 
-### Partially Implemented
-- Draft Web UI — live state monitoring only
-- Config watcher — detects etcd config changes but does not propagate to running workers
+### Частично реализовано
 
-### Not Implemented
-- Full Web UI (design, authentication, control elements — desired state, config editor, history/diff)
-- Anti-flapping logic — prevents the controller from rapidly toggling `desired` when a group's health oscillates; requires a stabilisation window before a failover decision is applied
+- Config watcher - обнаруживает изменения конфигурации в etcd, но не распространяет их на запущенные воркеры
+
+### Не реализовано
+- Config editor - редактирование dynamic конфигурации кластера агрегированной в etcd через bootstrap конфигурацию
+- mTLS - проверка клиентских сертификатов (ca_file зарезервирован в конфиге)
+- mTLS etcd - переход на работу по защищенному протоколу с etcd - требует модификации ETCD и синхронных изменений в других приложениях использующих незащищенное подключение

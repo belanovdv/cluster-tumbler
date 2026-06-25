@@ -1,4 +1,4 @@
-// leadership.go implements leader election via etcd TTL lease CAS.
+// leadership.go реализует выборы лидера через CAS-транзакцию TTL-lease в etcd.
 package lease
 
 import (
@@ -38,7 +38,7 @@ func (m *LeadershipManager) Events() <-chan Event {
 }
 
 func (m *LeadershipManager) Run(ctx context.Context) error {
-	m.log.Debug("starting leadership manager")
+	m.log.Info("starting leadership manager")
 
 	for {
 		if err := m.tryLeadership(ctx); err != nil {
@@ -53,7 +53,7 @@ func (m *LeadershipManager) Run(ctx context.Context) error {
 	}
 }
 
-// tryLeadership grants a lease, attempts CAS acquisition, and runs KeepAlive until the lease is lost.
+// tryLeadership получает lease, выполняет попытку CAS-захвата и запускает KeepAlive до потери lease.
 func (m *LeadershipManager) tryLeadership(ctx context.Context) error {
 	ttl := int64(m.cfg.Cluster.LeaderTTL.Duration.Seconds())
 	if ttl <= 0 {
@@ -90,6 +90,17 @@ func (m *LeadershipManager) tryLeadership(ctx context.Context) error {
 	m.log.Info("leadership acquired", zap.String("key", key), zap.Int64("lease_id", int64(leaseID)))
 	m.emit(Event{Kind: "acquired"})
 
+	// Отзываем lease при выходе из любой ветки - не ждем истечения TTL.
+	defer func() {
+		revokeCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := m.etcd.RevokeLease(revokeCtx, leaseID); err != nil {
+			m.log.Debug("leadership lease revoke", zap.Error(err))
+		} else {
+			m.log.Info("leadership lease revoked")
+		}
+	}()
+
 	keepAliveCh, err := m.etcd.KeepAlive(ctx, leaseID)
 	if err != nil {
 		return err
@@ -105,14 +116,14 @@ func (m *LeadershipManager) tryLeadership(ctx context.Context) error {
 			}
 
 		case <-ctx.Done():
-			m.log.Debug("leadership manager stopped")
+			m.log.Info("leadership manager stopped")
 			m.emit(Event{Kind: "lost"})
 			return ctx.Err()
 		}
 	}
 }
 
-// emit sends an Event to the events channel without blocking; drops and warns if the buffer is full.
+// emit отправляет Event в канал событий без блокировки; отбрасывает с предупреждением если буфер переполнен.
 func (m *LeadershipManager) emit(event Event) {
 	select {
 	case m.events <- event:

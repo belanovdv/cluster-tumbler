@@ -1,0 +1,273 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            27:dc:5f:3b:da:04:f4:fb:fe:29:68:d7:9d:c1:f1:db:28:30:cc:f4
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: CN = Positive Technologies Vault CA
+        Validity
+            Not Before: Aug 21 08:56:38 2025 GMT
+            Not After : Aug 21 08:57:08 2026 GMT
+        Subject: C = RU, ST = Moscow, L = Moscow, CN = *.mp10.ptsecurity.ru
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:e6:8b:85:27:9f:ef:a7:c6:62:e5:8e:2a:3c:0c:
+                    b2:5f:d3:1a:1a:e8:f6:f9:b3:3b:17:6e:92:e5:38:
+                    2e:58:b5:35:62:d6:66:8c:5d:4a:20:dc:6c:dc:8d:
+                    7f:dd:95:f3:d3:8d:0d:53:7d:06:61:b5:81:0a:89:
+                    70:8f:5f:cb:6f:c5:30:a6:88:d1:16:a9:a9:19:c2:
+                    8a:f3:d5:55:b6:b1:34:b2:ac:c0:4b:22:2f:9c:df:
+                    90:01:ac:2e:ae:2a:cc:1d:8c:29:93:43:85:cc:1f:
+                    db:d6:e5:23:93:c6:85:08:77:1f:cc:5b:da:c6:5c:
+                    6d:5e:65:22:81:e8:d2:9d:5f:84:01:b9:ac:66:10:
+                    1b:70:2a:37:b0:5a:18:e5:ba:46:9f:3a:c4:93:73:
+                    f1:17:ec:b8:6c:b6:1d:99:9c:5b:2b:0c:81:57:7e:
+                    ae:01:5a:24:92:7a:a1:c8:ed:97:46:e8:ae:b8:66:
+                    82:d8:6b:71:96:b9:3e:ad:0a:99:23:a8:56:e3:9c:
+                    07:04:3f:61:1e:3f:a9:91:4f:68:e2:68:58:c3:a6:
+                    55:ca:8b:9e:23:37:12:86:9b:54:9b:dd:a9:1b:6a:
+                    a5:f2:b8:e6:a2:13:10:66:e6:b6:e7:38:a9:2a:9f:
+                    6b:8b:26:ff:e9:9c:8a:e7:b9:01:38:79:52:61:43:
+                    e5:31
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment, Key Agreement
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+            X509v3 Subject Key Identifier: 
+                36:EE:F6:5A:4C:77:01:08:34:24:53:32:41:65:01:8E:E5:01:EC:A3
+            X509v3 Authority Key Identifier: 
+                75:DE:B0:BF:25:A6:DA:DB:91:D9:58:F3:C3:E6:5F:4D:DA:44:DD:4E
+            Authority Information Access: 
+                OCSP - URI:http://vault.ptsecurity.com/v1/pki_int/ocsp
+                CA Issuers - URI:http://pki.ptsecurity.com/Int/PTVaultCA.crt
+                CA Issuers - URI:https://vault.ptsecurity.com/v1/pki_int/ca
+            X509v3 Subject Alternative Name: 
+                DNS:*.mp10.ptsecurity.ru
+            X509v3 CRL Distribution Points: 
+                Full Name:
+                  URI:http://pki.ptsecurity.com/Int/PTVaultCA.crl
+                Full Name:
+                  URI:https://vault.ptsecurity.com/v1/pki_int/crl
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        1a:31:69:13:c1:d3:47:f8:82:31:67:6b:34:7f:c6:18:00:42:
+        d3:1f:fd:59:b1:25:56:15:37:54:e6:bb:e0:c2:0c:96:c0:ef:
+        83:3d:06:70:77:d3:df:d8:a4:cd:b4:88:59:3a:03:4f:e9:99:
+        28:ff:43:c1:fb:40:bc:39:c4:ec:8e:1b:60:e8:f6:92:1d:9d:
+        07:5a:74:54:71:1b:a0:d0:42:8b:59:cb:45:cd:c5:5e:9a:48:
+        5a:43:83:3d:66:0b:c2:0d:1d:c4:61:d8:d9:43:94:e7:9b:23:
+        fc:e2:07:9b:a5:8a:81:c9:03:43:4c:2a:cb:8f:87:6d:1c:0a:
+        76:e8:2b:e7:9a:db:02:c9:65:d4:a9:70:d6:2b:47:dd:22:15:
+        0d:4b:40:4c:28:ff:b9:5e:f9:64:94:aa:5c:84:58:60:87:20:
+        86:3b:05:06:5d:ca:55:6e:af:b4:15:4b:8a:c6:28:34:6e:6a:
+        53:d0:74:b7:d8:ac:75:c4:d6:8c:33:c2:2d:3e:67:63:a4:3a:
+        bb:7a:15:80:ee:1e:41:7c:03:5a:40:c0:5a:4d:a3:0e:40:c3:
+        8e:63:4e:0f:bb:1f:ee:e7:20:9e:53:ab:f4:af:e4:17:9c:5b:
+        0f:40:c5:32:34:8f:0f:70:a3:1a:22:fd:2d:3c:e8:8e:17:b6:
+        8b:51:fc:09
+-----BEGIN CERTIFICATE-----
+MIIEyTCCA7GgAwIBAgIUJ9xfO9oE9Pv+KWjXncHx2ygwzPQwDQYJKoZIhvcNAQEL
+BQAwKTEnMCUGA1UEAxMeUG9zaXRpdmUgVGVjaG5vbG9naWVzIFZhdWx0IENBMB4X
+DTI1MDgyMTA4NTYzOFoXDTI2MDgyMTA4NTcwOFowTjELMAkGA1UEBhMCUlUxDzAN
+BgNVBAgTBk1vc2NvdzEPMA0GA1UEBxMGTW9zY293MR0wGwYDVQQDDBQqLm1wMTAu
+cHRzZWN1cml0eS5ydTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOaL
+hSef76fGYuWOKjwMsl/TGhro9vmzOxdukuU4Lli1NWLWZoxdSiDcbNyNf92V89ON
+DVN9BmG1gQqJcI9fy2/FMKaI0RapqRnCivPVVbaxNLKswEsiL5zfkAGsLq4qzB2M
+KZNDhcwf29blI5PGhQh3H8xb2sZcbV5lIoHo0p1fhAG5rGYQG3AqN7BaGOW6Rp86
+xJNz8RfsuGy2HZmcWysMgVd+rgFaJJJ6ocjtl0borrhmgthrcZa5Pq0KmSOoVuOc
+BwQ/YR4/qZFPaOJoWMOmVcqLniM3EoabVJvdqRtqpfK45qITEGbmtuc4qSqfa4sm
+/+mciue5ATh5UmFD5TECAwEAAaOCAcIwggG+MA4GA1UdDwEB/wQEAwIDqDAdBgNV
+HSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwHQYDVR0OBBYEFDbu9lpMdwEINCRT
+MkFlAY7lAeyjMB8GA1UdIwQYMBaAFHXesL8lptrbkdlY88PmX03aRN1OMIG6Bggr
+BgEFBQcBAQSBrTCBqjA3BggrBgEFBQcwAYYraHR0cDovL3ZhdWx0LnB0c2VjdXJp
+dHkuY29tL3YxL3BraV9pbnQvb2NzcDA3BggrBgEFBQcwAoYraHR0cDovL3BraS5w
+dHNlY3VyaXR5LmNvbS9JbnQvUFRWYXVsdENBLmNydDA2BggrBgEFBQcwAoYqaHR0
+cHM6Ly92YXVsdC5wdHNlY3VyaXR5LmNvbS92MS9wa2lfaW50L2NhMB8GA1UdEQQY
+MBaCFCoubXAxMC5wdHNlY3VyaXR5LnJ1MG8GA1UdHwRoMGYwMaAvoC2GK2h0dHA6
+Ly9wa2kucHRzZWN1cml0eS5jb20vSW50L1BUVmF1bHRDQS5jcmwwMaAvoC2GK2h0
+dHBzOi8vdmF1bHQucHRzZWN1cml0eS5jb20vdjEvcGtpX2ludC9jcmwwDQYJKoZI
+hvcNAQELBQADggEBABoxaRPB00f4gjFnazR/xhgAQtMf/VmxJVYVN1Tmu+DCDJbA
+74M9BnB309/YpM20iFk6A0/pmSj/Q8H7QLw5xOyOG2Do9pIdnQdadFRxG6DQQotZ
+y0XNxV6aSFpDgz1mC8INHcRh2NlDlOebI/ziB5ulioHJA0NMKsuPh20cCnboK+ea
+2wLJZdSpcNYrR90iFQ1LQEwo/7le+WSUqlyEWGCHIIY7BQZdylVur7QVS4rGKDRu
+alPQdLfYrHXE1owzwi0+Z2OkOrt6FYDuHkF8A1pAwFpNow5Aw45jTg+7H+7nIJ5T
+q/Sv5BecWw9AxTI0jw9woxoi/S086I4XtotR/Ak=
+-----END CERTIFICATE-----
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            67:00:00:00:0d:51:ef:76:ce:f0:02:94:3e:00:01:00:00:00:0d
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: CN = Positive Technologies Root CA
+        Validity
+            Not Before: Nov  2 08:34:17 2022 GMT
+            Not After : Jun 17 09:23:49 2027 GMT
+        Subject: CN = Positive Technologies Vault CA
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:ba:76:d5:d7:c4:71:36:81:05:cf:a0:7e:6a:d8:
+                    8f:0c:ba:a9:d3:30:e3:85:24:c7:d6:3c:7d:04:55:
+                    a6:30:22:08:e3:a9:1c:1d:1c:04:08:6d:01:ba:a7:
+                    05:fc:8c:f0:63:34:7e:da:2a:a0:38:e9:84:3f:07:
+                    cb:d2:f5:d7:4a:1f:1c:49:61:1a:6a:04:93:a5:f8:
+                    f4:dd:72:e5:1e:e9:b0:64:45:c5:69:48:e7:c3:60:
+                    fa:0f:60:43:87:46:fa:21:53:c8:c1:2e:4c:49:0c:
+                    3b:d6:97:70:1e:14:0e:59:a0:4a:57:b4:5c:d3:3b:
+                    33:00:7d:53:d5:c6:4d:9f:5f:7f:ff:05:45:4e:15:
+                    a2:79:4e:87:53:4d:f6:ee:7d:3d:4e:c0:68:a4:40:
+                    5b:1c:56:45:c4:3e:ae:30:50:8f:c6:d6:50:77:03:
+                    d5:97:bd:cd:b3:42:a7:be:8f:3d:91:b6:c8:47:27:
+                    28:8a:20:6f:83:4f:6c:7d:a4:3f:e3:49:9e:d6:2e:
+                    86:35:dd:bc:6d:bc:08:bd:ce:40:70:e2:33:d7:39:
+                    0c:e4:e8:ae:a0:5e:14:f1:1c:83:43:63:f5:47:b1:
+                    f0:e4:08:4e:e0:2d:d6:b8:3e:8d:ed:26:c6:22:4b:
+                    a6:c2:d5:f0:94:36:fc:2f:a6:0d:75:43:26:3a:37:
+                    ca:b3
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Subject Key Identifier: 
+                75:DE:B0:BF:25:A6:DA:DB:91:D9:58:F3:C3:E6:5F:4D:DA:44:DD:4E
+            X509v3 Authority Key Identifier: 
+                5E:C0:CB:14:65:E1:F8:FD:3F:76:3A:36:86:04:57:CA:36:11:89:05
+            X509v3 CRL Distribution Points: 
+                Full Name:
+                  URI:http://pki.ptsecurity.com/Root/PTRootCA.crl
+            Authority Information Access: 
+                CA Issuers - URI:http://pki.ptsecurity.com/Root/PTRootCA.crt
+            1.3.6.1.4.1.311.20.2: 
+                .
+.S.u.b.C.A
+            X509v3 Basic Constraints: critical
+                CA:TRUE
+            X509v3 Key Usage: 
+                Digital Signature, Certificate Sign, CRL Sign
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        9a:ad:0f:1c:53:7a:67:06:91:cf:1e:81:de:03:99:49:66:1a:
+        02:c5:8d:f5:36:d1:04:b1:86:6b:68:b9:01:46:13:6c:84:20:
+        af:eb:d7:8f:f5:36:33:48:85:38:86:85:51:c7:7e:79:9a:20:
+        55:4a:c8:4c:30:f9:c6:df:c7:dc:fd:19:22:c7:00:cf:de:43:
+        fa:77:4e:2b:54:43:0e:18:36:5d:d0:ac:cc:b0:5d:9f:60:79:
+        ed:b5:c9:9e:25:4b:b1:a5:a6:fc:01:10:96:00:e3:91:ee:a8:
+        ee:4b:dd:d2:39:65:c8:4e:67:0a:b1:da:c7:38:1d:22:db:c0:
+        3d:09:48:be:5c:38:5b:48:f0:cc:71:18:46:47:a9:8d:26:66:
+        15:18:80:e6:0c:2e:ae:70:74:d7:fd:17:e1:0f:1c:a0:70:40:
+        58:1a:f9:c2:a8:a4:3c:9a:b4:b4:c3:3b:03:b9:5c:7b:1d:d5:
+        2a:5b:40:01:9d:ba:5f:ae:7e:bb:ac:0f:cc:0e:56:3a:8e:3e:
+        28:a0:bf:9f:5c:d3:64:e7:07:36:bc:71:80:db:e7:44:a1:16:
+        4a:5b:f1:81:f3:56:75:fe:d6:7f:df:19:a2:2c:7d:c0:47:be:
+        fd:b7:29:dd:d0:e4:1d:f3:e6:06:db:24:e2:0e:6a:4b:23:b0:
+        1d:fb:ae:f7
+-----BEGIN CERTIFICATE-----
+MIID5DCCAsygAwIBAgITZwAAAA1R73bO8AKUPgABAAAADTANBgkqhkiG9w0BAQsF
+ADAoMSYwJAYDVQQDEx1Qb3NpdGl2ZSBUZWNobm9sb2dpZXMgUm9vdCBDQTAeFw0y
+MjExMDIwODM0MTdaFw0yNzA2MTcwOTIzNDlaMCkxJzAlBgNVBAMTHlBvc2l0aXZl
+IFRlY2hub2xvZ2llcyBWYXVsdCBDQTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCC
+AQoCggEBALp21dfEcTaBBc+gfmrYjwy6qdMw44Ukx9Y8fQRVpjAiCOOpHB0cBAht
+AbqnBfyM8GM0ftoqoDjphD8Hy9L110ofHElhGmoEk6X49N1y5R7psGRFxWlI58Ng
++g9gQ4dG+iFTyMEuTEkMO9aXcB4UDlmgSle0XNM7MwB9U9XGTZ9ff/8FRU4VonlO
+h1NN9u59PU7AaKRAWxxWRcQ+rjBQj8bWUHcD1Ze9zbNCp76PPZG2yEcnKIogb4NP
+bH2kP+NJntYuhjXdvG28CL3OQHDiM9c5DOTorqBeFPEcg0Nj9Uex8OQITuAt1rg+
+je0mxiJLpsLV8JQ2/C+mDXVDJjo3yrMCAwEAAaOCAQQwggEAMB0GA1UdDgQWBBR1
+3rC/Jaba25HZWPPD5l9N2kTdTjAfBgNVHSMEGDAWgBRewMsUZeH4/T92OjaGBFfK
+NhGJBTA8BgNVHR8ENTAzMDGgL6AthitodHRwOi8vcGtpLnB0c2VjdXJpdHkuY29t
+L1Jvb3QvUFRSb290Q0EuY3JsMEcGCCsGAQUFBwEBBDswOTA3BggrBgEFBQcwAoYr
+aHR0cDovL3BraS5wdHNlY3VyaXR5LmNvbS9Sb290L1BUUm9vdENBLmNydDAZBgkr
+BgEEAYI3FAIEDB4KAFMAdQBiAEMAQTAPBgNVHRMBAf8EBTADAQH/MAsGA1UdDwQE
+AwIBhjANBgkqhkiG9w0BAQsFAAOCAQEAmq0PHFN6ZwaRzx6B3gOZSWYaAsWN9TbR
+BLGGa2i5AUYTbIQgr+vXj/U2M0iFOIaFUcd+eZogVUrITDD5xt/H3P0ZIscAz95D
++ndOK1RDDhg2XdCszLBdn2B57bXJniVLsaWm/AEQlgDjke6o7kvd0jllyE5nCrHa
+xzgdItvAPQlIvlw4W0jwzHEYRkepjSZmFRiA5gwurnB01/0X4Q8coHBAWBr5wqik
+PJq0tMM7A7lcex3VKltAAZ26X65+u6wPzA5WOo4+KKC/n1zTZOcHNrxxgNvnRKEW
+SlvxgfNWdf7Wf98Zoix9wEe+/bcp3dDkHfPmBtsk4g5qSyOwHfuu9w==
+-----END CERTIFICATE-----
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            63:7d:60:bf:00:12:1a:98:4b:51:7c:93:7f:5c:40:73
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: CN = Positive Technologies Root CA
+        Validity
+            Not Before: Mar 24 14:50:31 2014 GMT
+            Not After : Jun 17 09:23:49 2027 GMT
+        Subject: CN = Positive Technologies Root CA
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:b2:d1:d2:7e:fa:af:ab:31:45:34:f0:93:b4:72:
+                    56:27:e9:b2:e3:90:54:d3:06:3f:83:c2:2b:28:e3:
+                    73:7b:df:e7:4a:be:8e:32:e2:bd:d3:6c:31:97:46:
+                    b6:6f:cd:e5:17:63:33:67:09:25:2c:89:59:52:57:
+                    2f:38:5f:7c:4b:e7:ee:78:17:3a:5a:cb:51:7c:79:
+                    88:5b:af:29:3d:0a:26:9e:fc:10:f4:8e:68:d0:ce:
+                    d6:0e:eb:e5:d3:d9:80:02:ed:72:9e:fe:9f:24:ac:
+                    bc:c8:cc:db:7a:cd:ba:f8:90:fc:da:98:5c:b8:1d:
+                    a6:5e:4f:45:7e:2a:aa:e4:45:f7:c4:22:e0:16:d7:
+                    9b:94:7c:21:35:94:ea:7c:11:da:67:74:13:55:19:
+                    31:c5:38:81:ee:7c:24:73:d5:2e:b0:58:11:3d:44:
+                    48:61:c3:19:46:1e:f8:ef:37:3d:03:8f:ee:19:e8:
+                    c7:1b:94:f4:b8:6c:92:27:96:be:78:7f:46:d8:d8:
+                    d4:4f:1d:0f:87:69:85:4b:56:af:a5:1a:06:bb:69:
+                    22:ce:ab:f4:da:c3:bb:cf:76:8c:05:2e:79:3a:ad:
+                    53:e5:7e:c1:f2:5c:95:7c:3c:1e:8a:81:1a:d8:e6:
+                    18:5a:78:c6:80:f1:20:b4:30:96:c6:df:38:b1:2d:
+                    09:ed
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Key Usage: 
+                Digital Signature, Certificate Sign, CRL Sign
+            X509v3 Basic Constraints: critical
+                CA:TRUE
+            X509v3 Subject Key Identifier: 
+                5E:C0:CB:14:65:E1:F8:FD:3F:76:3A:36:86:04:57:CA:36:11:89:05
+            1.3.6.1.4.1.311.21.1: 
+                ...
+            1.3.6.1.4.1.311.21.2: 
+                ..W..&o...OZ?.....|A.l
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        42:26:2b:b8:f5:6c:23:48:cd:13:36:f0:9b:94:70:b9:da:d8:
+        f2:b4:49:bb:fe:3a:4b:d6:0f:98:2b:9b:4f:ee:1a:0a:7c:e8:
+        7e:6c:f6:ff:f8:68:9d:aa:8c:7a:b3:6b:2c:51:de:11:46:73:
+        1d:27:9a:5f:8c:69:d0:99:c5:3b:cc:fe:0a:b2:b5:d9:9f:86:
+        0b:56:ca:36:6e:0b:14:a0:a4:58:f3:78:16:0a:e9:46:c7:fa:
+        e3:23:47:ae:d0:12:ee:45:d6:8c:70:ef:bb:eb:90:b1:58:05:
+        a7:71:ed:c0:e1:02:37:12:3c:69:cb:10:ff:32:71:75:71:8b:
+        41:1e:95:86:b9:87:b4:01:c3:db:52:3a:c5:18:86:3e:a5:7a:
+        07:e0:88:3e:94:01:ef:df:1f:71:a7:59:fc:f8:be:3d:3e:88:
+        62:6e:a0:3c:1b:69:a8:22:81:1e:94:dc:14:ff:e2:4b:04:06:
+        7c:4f:5e:b6:08:ff:f1:83:37:3b:07:33:77:c1:60:9c:fe:4b:
+        5f:a6:5b:86:b2:cd:2e:21:27:f5:4b:57:d0:e7:2d:53:e2:d0:
+        0d:b7:4c:38:a1:57:d0:d4:f3:e5:ee:22:b4:47:b3:a2:6a:08:
+        f7:84:27:4c:46:8d:ff:76:6f:73:47:e3:ac:8f:87:80:0c:91:
+        91:09:fa:13
+-----BEGIN CERTIFICATE-----
+MIIDUDCCAjigAwIBAgIQY31gvwASGphLUXyTf1xAczANBgkqhkiG9w0BAQsFADAo
+MSYwJAYDVQQDEx1Qb3NpdGl2ZSBUZWNobm9sb2dpZXMgUm9vdCBDQTAeFw0xNDAz
+MjQxNDUwMzFaFw0yNzA2MTcwOTIzNDlaMCgxJjAkBgNVBAMTHVBvc2l0aXZlIFRl
+Y2hub2xvZ2llcyBSb290IENBMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKC
+AQEAstHSfvqvqzFFNPCTtHJWJ+my45BU0wY/g8IrKONze9/nSr6OMuK902wxl0a2
+b83lF2MzZwklLIlZUlcvOF98S+fueBc6WstRfHmIW68pPQomnvwQ9I5o0M7WDuvl
+09mAAu1ynv6fJKy8yMzbes26+JD82phcuB2mXk9Ffiqq5EX3xCLgFteblHwhNZTq
+fBHaZ3QTVRkxxTiB7nwkc9UusFgRPURIYcMZRh747zc9A4/uGejHG5T0uGySJ5a+
+eH9G2NjUTx0Ph2mFS1avpRoGu2kizqv02sO7z3aMBS55Oq1T5X7B8lyVfDweioEa
+2OYYWnjGgPEgtDCWxt84sS0J7QIDAQABo3YwdDALBgNVHQ8EBAMCAYYwDwYDVR0T
+AQH/BAUwAwEB/zAdBgNVHQ4EFgQUXsDLFGXh+P0/djo2hgRXyjYRiQUwEAYJKwYB
+BAGCNxUBBAMCAQEwIwYJKwYBBAGCNxUCBBYEFFe01iZv7OfXT1o/traLEbh8Qcps
+MA0GCSqGSIb3DQEBCwUAA4IBAQBCJiu49WwjSM0TNvCblHC52tjytEm7/jpL1g+Y
+K5tP7hoKfOh+bPb/+Gidqox6s2ssUd4RRnMdJ5pfjGnQmcU7zP4KsrXZn4YLVso2
+bgsUoKRY83gWCulGx/rjI0eu0BLuRdaMcO+765CxWAWnce3A4QI3EjxpyxD/MnF1
+cYtBHpWGuYe0AcPbUjrFGIY+pXoH4Ig+lAHv3x9xp1n8+L49PohibqA8G2moIoEe
+lNwU/+JLBAZ8T162CP/xgzc7BzN3wWCc/ktfpluGss0uISf1S1fQ5y1T4tANt0w4
+oVfQ1PPl7iK0R7Oiagj3hCdMRo3/dm9zR+Osj4eADJGRCfoT
+-----END CERTIFICATE-----
+

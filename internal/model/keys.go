@@ -1,4 +1,4 @@
-// keys.go defines functions that construct etcd key paths for all domain entities.
+// keys.go содержит функции построения путей etcd для всех доменных сущностей.
 package model
 
 import "path"
@@ -11,20 +11,20 @@ func Leadership(clusterID string) string {
 	return path.Join(Root(clusterID), "leadership")
 }
 
-func RegistryRoot(clusterID string) string {
+func registryRoot(clusterID string) string {
 	return path.Join(Root(clusterID), "registry")
 }
 
-func Registry(clusterID, nodeID string) string {
-	return path.Join(RegistryRoot(clusterID), nodeID)
+func RegistryGroupRoot(clusterID string) string {
+	return path.Join(registryRoot(clusterID), "group")
 }
 
-func SessionRoot(clusterID string) string {
+func sessionRoot(clusterID string) string {
 	return path.Join(Root(clusterID), "session")
 }
 
 func Session(clusterID, nodeID string) string {
-	return path.Join(SessionRoot(clusterID), nodeID)
+	return path.Join(sessionRoot(clusterID), nodeID)
 }
 
 func ConfigRoot(clusterID string) string {
@@ -64,7 +64,7 @@ func ManagementGroupConfig(clusterID, clusterGroup, managementGroup string) stri
 }
 
 func ClusterGroup(clusterID, clusterGroup string) string {
-	return path.Join(Root(clusterID), clusterGroup)
+	return path.Join(RegistryGroupRoot(clusterID), clusterGroup)
 }
 
 func ManagementGroup(clusterID, clusterGroup, managementGroup string) string {
@@ -75,33 +75,28 @@ func Desired(clusterID, clusterGroup, managementGroup string) string {
 	return path.Join(ManagementGroup(clusterID, clusterGroup, managementGroup), "desired")
 }
 
-func Actual(clusterID, clusterGroup, managementGroup string) string {
-	return path.Join(ManagementGroup(clusterID, clusterGroup, managementGroup), "actual")
-}
-
-func Health(clusterID, clusterGroup, managementGroup string) string {
-	return path.Join(ManagementGroup(clusterID, clusterGroup, managementGroup), "health")
+func State(clusterID, clusterGroup, managementGroup string) string {
+	return path.Join(ManagementGroup(clusterID, clusterGroup, managementGroup), "state")
 }
 
 func Node(clusterID, clusterGroup, managementGroup, nodeID string) string {
-	mg := ManagementGroup(clusterID, clusterGroup, managementGroup)
-	if managementGroup == nodeID {
-		return mg
-	}
-
-	return path.Join(mg, nodeID)
+	return path.Join(ManagementGroup(clusterID, clusterGroup, managementGroup), nodeID)
 }
 
 func Role(clusterID, clusterGroup, managementGroup, nodeID, role string) string {
 	return path.Join(Node(clusterID, clusterGroup, managementGroup, nodeID), role)
 }
 
-func RoleActual(clusterID, clusterGroup, managementGroup, nodeID, role string) string {
-	return path.Join(Role(clusterID, clusterGroup, managementGroup, nodeID, role), "actual")
+func RoleState(clusterID, clusterGroup, managementGroup, nodeID, role string) string {
+	return path.Join(Role(clusterID, clusterGroup, managementGroup, nodeID, role), "state")
 }
 
-func RoleHealth(clusterID, clusterGroup, managementGroup, nodeID, role string) string {
-	return path.Join(Role(clusterID, clusterGroup, managementGroup, nodeID, role), "health")
+func RoleDesired(clusterID, clusterGroup, managementGroup, nodeID, role string) string {
+	return path.Join(Role(clusterID, clusterGroup, managementGroup, nodeID, role), "desired")
+}
+
+func Switchover(clusterID, clusterGroup string) string {
+	return path.Join(ClusterGroup(clusterID, clusterGroup), "switchover")
 }
 
 func CommandsKey(clusterID string) string {
@@ -114,4 +109,24 @@ func CommandKey(clusterID, commandID string) string {
 
 func CommandHistoryKey(clusterID, commandID string) string {
 	return path.Join(Root(clusterID), "commands_history", commandID)
+}
+
+func usersRoot(clusterID string) string {
+	return path.Join(Root(clusterID), "users")
+}
+
+func UserKeyRoot(clusterID string) string {
+	return usersRoot(clusterID)
+}
+
+func UserKey(clusterID, username string) string {
+	return path.Join(usersRoot(clusterID), username)
+}
+
+func WebSessionsRoot(clusterID string) string {
+	return path.Join(Root(clusterID), "web_sessions")
+}
+
+func WebSessionKey(clusterID, token string) string {
+	return path.Join(WebSessionsRoot(clusterID), token)
 }

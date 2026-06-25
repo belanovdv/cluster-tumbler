@@ -1,0 +1,94 @@
+roles:
+  defaults:
+    timeouts:
+      exec: 2m
+      converge: 5m
+      retry_interval: 1s
+      check_interval: 3s
+      details_max_size: 4096
+
+  SqlStorage:
+    name: "Postgresql Patroni"
+    order: 1
+    actors:
+      probe_active:  "test/testdata/scripts-prod/SqlStorage/probe_postgresql.sh probe_active"
+      probe_passive: "test/testdata/scripts-prod/SqlStorage/probe_postgresql.sh probe_passive"
+      set_active:    "test/testdata/scripts-prod/SqlStorage/set_postgresql.sh set_active"
+      set_passive:   "test/testdata/scripts-prod/SqlStorage/set_postgresql.sh set_passive"
+      force_stop:    "test/testdata/scripts-prod/SqlStorage/set_postgresql.sh force_stop"
+
+  Core:
+    name: "Core"
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./Core/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./Core/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./Core/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./Core/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./Core/default.env"
+
+  ManagementAndConfiguration:
+    name: "ManagementAndConfiguration"
+    order: 2
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./ManagementAndConfiguration/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./ManagementAndConfiguration/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./ManagementAndConfiguration/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./ManagementAndConfiguration/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./ManagementAndConfiguration/default.env"
+  
+  KB:
+    name: "KB"
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./KB/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./KB/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./KB/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./KB/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./KB/default.env"
+
+  Observability:
+    name: "Observability"
+    order: 2
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./Observability/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./Observability/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./Observability/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./Observability/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./Observability/default.env"
+
+  RmqMessagebus:
+    name: "RmqMessagebus"
+    order: 1
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./RmqMessagebus/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./RmqMessagebus/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./RmqMessagebus/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./RmqMessagebus/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./RmqMessagebus/default.env"
+
+  Keepalived:
+    order: 1
+    name: "Keepalived"
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./Keepalived/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./Keepalived/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./Keepalived/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./Keepalived/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./Keepalived/default.env"
+
+  SiemServer:
+    name: "SiemServer"
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./SiemServer/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./SiemServer/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./SiemServer/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./SiemServer/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./SiemServer/default.env"
+
+  SiemStorage:
+    name: "SiemStorage"
+    actors:
+      probe_active:  "test/testdata/scripts-prod/probe_services.sh probe_active --env ./SiemStorage/default.env"
+      probe_passive: "test/testdata/scripts-prod/probe_services.sh probe_passive --env ./SiemStorage/default.env"
+      set_active:    "test/testdata/scripts-prod/set_services.sh set_active --env ./SiemStorage/default.env"
+      set_passive:   "test/testdata/scripts-prod/set_services.sh set_passive --env ./SiemStorage/default.env"
+      force_stop:    "test/testdata/scripts-prod/set_services.sh force_stop --env ./SiemStorage/default.env"

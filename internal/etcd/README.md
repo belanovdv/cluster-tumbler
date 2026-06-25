@@ -1,11 +1,11 @@
 # internal/etcd
 
-Thin wrapper around the etcd v3 client.
+Обертка над клиентом etcd v3.
 
-Provides:
-- `GetPrefix` / `WatchPrefix` — bulk read and streaming watch, returning `store.Event` values.
-- `Put` / `PutWithLease` / `Delete` — basic KV writes.
-- `TryPutIfAbsent` — conditional put via etcd transaction (create-revision == 0).
-- `TryAcquireLeaseKey` — atomic leader election step: write key with lease only if key does not exist.
-- `GrantLease` / `KeepAlive` — lease lifecycle.
-- `SetSessionLeaseID` / `SessionLeaseID` / `ClearSessionLeaseID` — shared mutable state for the session lease ID, used by role workers to attach their writes to the active session.
+Предоставляет:
+- `GetPrefix` / `WatchPrefix` - массовое чтение и потоковый watch, возвращающий значения `store.Event`.
+- `Put` / `PutWithLease` / `Delete` - базовые операции записи KV.
+- `TryPutIfAbsent` - условная запись через транзакцию etcd (create-revision == 0).
+- `TryAcquireLeaseKey` - атомарный шаг выборов лидера: запись ключа с lease только если ключ не существует.
+- `GrantLease` / `KeepAlive` - управление жизненным циклом lease.
+- `SetSessionLeaseID` / `SessionLeaseID` / `ClearSessionLeaseID` - разделяемое изменяемое состояние для ID сессионного lease, используемое воркерами ролей для привязки своих записей к активной сессии.

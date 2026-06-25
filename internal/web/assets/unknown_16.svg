@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="16"
+   height="16"
+   viewBox="0 0 16 16"
+   fill="oklch(0.135 0.0475 248.4 / 0.85)"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="unknown_16.svg"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="70.8125"
+     inkscape:cx="7.9929391"
+     inkscape:cy="8"
+     inkscape:window-width="2560"
+     inkscape:window-height="1351"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg1" />
+  <defs
+     id="defs1" />
+  <path
+     style="fill:#819493;fill-opacity:1"
+     d="M 8,15 A 7,7 0 1 0 8,1 7,7 0 0 0 8,15"
+     id="path3" />
+  <path
+     id="path1"
+     style="fill:#ffffff;fill-opacity:1;stroke-width:0.963161"
+     d="m 8.8599692,10.900363 a 0.85432565,0.85432565 0 1 1 -1.7086513,0 0.85432565,0.85432565 0 0 1 1.7086513,0 M 7.2871239,9.2244597 V 9.0799852 C 7.2909765,7.8471365 7.6223047,7.4695766 8.2136867,7.0958693 8.6471101,6.822331 8.9813276,6.5160452 8.9813276,6.0546901 c 0,-0.4892868 -0.3843019,-0.8061675 -0.8591414,-0.8061675 -0.4093443,0 -0.7897936,0.2407908 -0.8861099,0.6954038 -0.02119,0.1020952 -0.1040217,0.1849272 -0.2080432,0.1849272 H 5.9733695 A 0.18300098,0.18300098 0 0 1 5.7874791,5.9314052 C 5.9078745,4.6571405 6.9114903,4.0513109 8.1279652,4.0513109 c 1.3985127,0 2.3915338,0.7175565 2.3915338,1.9504052 0,0.8283202 -0.430534,1.3445756 -1.0883741,1.7356198 C 8.8744166,8.0725167 8.6278469,8.3922868 8.6211047,9.079022 V 9.2244597 A 0.19263261,0.19263261 0 0 1 8.4284721,9.4170922 H 7.4787934 A 0.19263261,0.19263261 0 0 1 7.2861607,9.2244597" />
+</svg>

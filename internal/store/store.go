@@ -1,4 +1,4 @@
-// Package store is an in-memory cache of etcd state modelled as a path-indexed tree.
+// Пакет store - кэш состояния etcd в памяти, представленный в виде дерева с индексацией по путям.
 package store
 
 import (
@@ -31,12 +31,13 @@ type TreeNode struct {
 }
 
 type StateStore struct {
-	mu       sync.RWMutex
-	root     *TreeNode
-	revision int64
-	ready    bool
-	log      *zap.Logger
-	notify   chan struct{}
+	mu          sync.RWMutex
+	root        *TreeNode
+	revision    int64
+	ready       bool
+	log         *zap.Logger
+	subsMu      sync.Mutex
+	subscribers []chan struct{}
 }
 
 func New(log *zap.Logger) *StateStore {
@@ -45,23 +46,46 @@ func New(log *zap.Logger) *StateStore {
 			Name:     "",
 			Children: make(map[string]*TreeNode),
 		},
-		log:    log,
-		notify: make(chan struct{}, 1),
+		log: log,
 	}
 }
 
+// Notify возвращает канал, в который придет сигнал при каждом изменении store.
+// Каждый вызов Notify создает независимый канал - все подписчики получают уведомление.
+// Вызывающий должен отписаться через Unsubscribe когда канал больше не нужен.
 func (s *StateStore) Notify() <-chan struct{} {
-	return s.notify
+	ch := make(chan struct{}, 1)
+	s.subsMu.Lock()
+	s.subscribers = append(s.subscribers, ch)
+	s.subsMu.Unlock()
+	return ch
+}
+
+// Unsubscribe удаляет канал из списка подписчиков и закрывает его.
+func (s *StateStore) Unsubscribe(ch <-chan struct{}) {
+	s.subsMu.Lock()
+	defer s.subsMu.Unlock()
+	for i, sub := range s.subscribers {
+		if sub == ch {
+			s.subscribers = append(s.subscribers[:i], s.subscribers[i+1:]...)
+			close(sub)
+			return
+		}
+	}
 }
 
 func (s *StateStore) sendNotify() {
-	select {
-	case s.notify <- struct{}{}:
-	default:
+	s.subsMu.Lock()
+	defer s.subsMu.Unlock()
+	for _, ch := range s.subscribers {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
 	}
 }
 
-// LoadSnapshot replaces the entire tree with a bulk-read etcd snapshot and marks the store as ready.
+// LoadSnapshot заменяет все дерево массово прочитанным снимком etcd и отмечает хранилище как готовое.
 func (s *StateStore) LoadSnapshot(items map[string][]byte, revision int64) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -85,7 +109,7 @@ func (s *StateStore) LoadSnapshot(items map[string][]byte, revision int64) error
 	return nil
 }
 
-// Apply applies a single put or delete event from the etcd watch stream to the in-memory tree.
+// Apply применяет одно событие put или delete из потока watch etcd к дереву в памяти.
 func (s *StateStore) Apply(event Event) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -110,7 +134,7 @@ func (s *StateStore) Apply(event Event) error {
 	return nil
 }
 
-// Snapshot returns a deep copy of the current tree; safe to read concurrently with ongoing Apply calls.
+// Snapshot возвращает глубокую копию текущего дерева; безопасен для конкурентного чтения во время выполнения Apply.
 func (s *StateStore) Snapshot() *TreeNode {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

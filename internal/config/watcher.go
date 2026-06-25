@@ -1,4 +1,4 @@
-// watcher.go watches the config prefix in etcd and rebuilds the config snapshot on change.
+// watcher.go следит за префиксом конфига в etcd и перестраивает снимок конфигурации при изменениях.
 package config
 
 import (
@@ -48,9 +48,9 @@ func (w *Watcher) Run(ctx context.Context) error {
 	}
 }
 
-// onConfigChanged reloads the full config snapshot from etcd when any config key changes.
+// onConfigChanged перезагружает полный снимок конфига из etcd при изменении любого ключа конфигурации.
 func (w *Watcher) onConfigChanged(ctx context.Context, changedKey string) {
-	snap, err := w.loadSnapshot(ctx)
+	snap, err := w.LoadSnapshot(ctx)
 	if err != nil {
 		w.log.Warn("failed to load config snapshot after change",
 			zap.String("key", changedKey),
@@ -66,8 +66,8 @@ func (w *Watcher) onConfigChanged(ctx context.Context, changedKey string) {
 	)
 }
 
-// loadSnapshot bulk-reads the config prefix from etcd and categorises keys into EtcdSnapshot.
-func (w *Watcher) loadSnapshot(ctx context.Context) (*EtcdSnapshot, error) {
+// LoadSnapshot массово читает префикс конфига из etcd и категоризирует ключи в EtcdSnapshot.
+func (w *Watcher) LoadSnapshot(ctx context.Context) (*EtcdSnapshot, error) {
 	prefix := model.ConfigRoot(w.cfg.Cluster.ID)
 
 	items, _, err := w.etcd.GetPrefix(ctx, prefix)
@@ -78,7 +78,7 @@ func (w *Watcher) loadSnapshot(ctx context.Context) (*EtcdSnapshot, error) {
 	snap := &EtcdSnapshot{
 		ClusterGroups:    make(map[string]*model.ClusterGroupConfigDocument),
 		Roles:            make(map[string]*model.RoleConfigDocument),
-		ManagementGroups: make(map[string]map[string]*model.ManagementGroupConfigDocument),
+		ManagementGroups: make(map[string]*model.ManagementGroupConfigDocument),
 	}
 
 	metaKey := model.ConfigMeta(w.cfg.Cluster.ID)
@@ -102,7 +102,7 @@ func (w *Watcher) loadSnapshot(ctx context.Context) (*EtcdSnapshot, error) {
 			}
 
 		case strings.HasPrefix(k, nodesRoot):
-			// other nodes — not needed for this node's effective config
+			// другие узлы - не нужны для эффективного конфига данного узла
 
 		case strings.HasPrefix(k, rolesRoot):
 			var doc model.RoleConfigDocument
@@ -125,10 +125,7 @@ func (w *Watcher) loadSnapshot(ctx context.Context) (*EtcdSnapshot, error) {
 			} else {
 				var doc model.ManagementGroupConfigDocument
 				if err := json.Unmarshal(raw, &doc); err == nil {
-					if snap.ManagementGroups[cg] == nil {
-						snap.ManagementGroups[cg] = make(map[string]*model.ManagementGroupConfigDocument)
-					}
-					snap.ManagementGroups[cg][sub] = &doc
+					snap.ManagementGroups[sub] = &doc
 				}
 			}
 		}

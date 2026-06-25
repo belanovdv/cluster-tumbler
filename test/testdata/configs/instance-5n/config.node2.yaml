@@ -1,0 +1,50 @@
+etcd:
+  endpoints:
+    - ds-cluster-node3.mp10.ptsecurity.ru:2379
+    - ds-cluster-node4.mp10.ptsecurity.ru:2379
+    - ds-cluster-node5.mp10.ptsecurity.ru:2379
+  dial_timeout: 3s
+  retry_interval: 1s
+
+logger:
+  level: info
+  format: plain
+  console: true
+  file: ""
+
+api:
+  listen: ":5080"
+  cert_file: ./test/testdata/certs/https.crt
+  key_file: ./test/testdata/certs/https.key
+  ca_file: ./test/testdata/certs/rootCA.crt
+  # token: "your-secret-token"  # optional; if set, all /api/v1/* requests require Authorization: Bearer <token>
+
+cluster:
+  id: instance-cluster5
+  name: "INSTANCE cluster 5 nodes manual failover"
+  defaults:
+    cluster_groups:
+      failover_mode: manual
+  leader_ttl: 2s
+  leader_renew_interval: 500ms
+  session_ttl: 30s
+
+cluster_groups:
+  Postgresql:
+    name: "Postgresql Cluster"
+
+node:
+  node_id: node2
+  name: "mp-pg0.cluster.local"
+  actors_base_dir: "."
+  management_groups:
+    - mp-pg0
+  roles:
+    - SqlStorage
+
+management_groups:
+  mp-pg0:
+    name: "mp-pg0"
+    cluster_group: Postgresql
+    mode: active_passive
+    priority: 1
