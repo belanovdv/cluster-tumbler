@@ -1,33 +1,74 @@
 # internal/controller
 
-Leader-only reconciliation loop and command consumer. Both run only while this node holds the etcd leadership lease.
+Цикл согласования и потребитель команд, работающие только на лидере. Оба компонента запускаются, пока данный узел удерживает lease лидерства в etcd.
 
-### controller.go — reconciliation loop
+### controller.go - цикл согласования
 
-`Reconcile` iterates every management group and:
-1. Skips groups with `managed=false` — they are under manual administration.
-2. Checks for missing expected role state keys (agent-lost detection).
-3. Aggregates individual role actual/health into a group-level actual/health.
-4. Writes group actual and health back to etcd only when changed.
+`Run` запускает цикл согласования, управляемый событиями:
+- Подписывается на `store.Notify()` - каждое изменение store (примененное событие etcd) немедленно запускает `Reconcile`.
+- Дополнительный тикер 5 с - safety fallback на случай пропуска уведомления или длительного бездействия.
+- Начальный `Reconcile` при старте - для применения состояния, накопившегося до запуска контроллера.
 
-`applyPriorityPolicy` runs in both `manual` and `automatic` modes:
-- **Active-active topology** (all groups share the same priority): sets all managed (`managed=true`) groups to `desired=active`.
-- **Active-passive topology**: implements two-phase switchover — first waits for the current active group to reach `actual=passive|failed`, then activates the target group. Wait timeout is `max(check_interval + converge + exec)` across the group's roles (falls back to 30 s).
-- **Automatic mode only**: `handleAutoFailover` detects when the top-priority group has failed and swaps its priority with the next available managed group, triggering re-routing on the next cycle.
-- Groups with `managed=false` are never changed by the controller.
+Канал `Notify` буферизован на 1: если несколько событий пришли пока идет `Reconcile`, они схлопываются в одно уведомление - лишних вызовов не возникает.
 
-`writeDesiredIfChanged` always writes `managed=true` — the controller only manages groups under its authority.
+`Reconcile` итерирует каждую management group и:
+1. Пропускает группы с `managed=false` - они находятся под ручным управлением администратора.
+2. Проверяет отсутствие ожидаемых ключей состояния ролей (обнаружение потери агента). Поведение зависит от `failover_mode`:
+   - **manual**: при `desired=active` — **однократно** записывает `managed=false` при изменении множества пропавших ключей (событие, не повторяющийся цикл); состояние группы не изменяется. Дальнейшие действия — ответственность администратора. Оператор может вернуть управление командой `enable` — контроллер не перезапишет `managed` пока состав пропавших ключей не изменится. При `desired=passive` — ничего не делает: оператор уже принял меры (например `force_passive`), `managed=true` сохраняется, агент выполнит `set_passive` при переподключении.
+   - **automatic**: устанавливает `actual=failed`; контроллер инициирует автоматический failover.
+3. Агрегирует actual/health отдельных ролей в actual/health уровня группы.
+4. Записывает actual и health группы обратно в etcd только при изменении.
 
-### commands.go — command consumer
+`applyPriorityPolicy` работает по-разному в зависимости от `failover_mode`:
 
-`CommandConsumer` watches the `commands/` etcd prefix and processes incoming commands:
+**Active-active топология** (оба режима): контроллер не изменяет desired-состояния; управление - только через команды API.
 
-| Command | Action |
+**Active-passive, `failover_mode: manual`:**
+- Контроллер не выбирает и не активирует группы самостоятельно.
+- Если текущая активная группа здорова - обеспечивает, что остальные managed-группы имеют `desired=passive` (защита от split-brain).
+- Если текущая активная группа упала (`available=false`) - ничего не делает, ждет вмешательства администратора.
+- Если нет активной группы - ничего не делает, ждет явной команды `promote`.
+- Switchover (двухфазное переключение) инициируется только если оператор выдал команду `promote`, которая меняет приоритеты при живой активной группе.
+
+**Active-passive, `failover_mode: automatic`:**
+- Контроллер самостоятельно поддерживает ровно одну активную managed-группу.
+- `handleAutoFailover` обнаруживает сбой группы с наивысшим приоритетом и меняет ее приоритет местами со следующей доступной управляемой группой, инициируя switchover на следующем цикле.
+- При отсутствии активной группы - находит лучшего кандидата по приоритету и инициирует Фазу 2 напрямую (без Фазы 1).
+
+**Двухфазное переключение** (active-passive, оба режима при наличии switchover-документа):
+- **Фаза 1 (demoting)**: контроллер записывает `SwitchoverDocument` в etcd и выставляет `desired=passive` текущей активной группе; ожидает `actual=passive|failed`.
+- **Фаза 2 (promoting)**: обновляет `SwitchoverDocument` и выставляет `desired=active` целевой группе; ожидает `actual=active`.
+- **Таймаут (abort)**: при истечении дедлайна любой фазы процедура отменяется без активации цели; фаза 2 дополнительно откатывает `desired=passive` у целевой группы.
+- Состояние переживает перезапуск контроллера - при смене лидера новый читает ключ и продолжает с того же места.
+- Таймаут фазы: `max(check_interval + converge + exec)` по ролям группы (запасной - 30 с).
+
+**Упорядоченные группы ролей** (ordered role groups):
+- Если в MG есть роли с разными ненулевыми значениями `RoleConfigDocument.Order` (поле `order` в `config/roles/{role_id}`), фаза выполняется по группам, а не одновременно для всех ролей.
+- `SwitchoverDocument.GroupOrder` хранит текущее значение order-группы (0 = упорядочивание завершено).
+- **Demote**: начинает с наибольшего order (останавливаем последними поднятые), по завершении переходит к меньшему.
+- **Promote**: начинает с наименьшего order (поднимаем в порядке зависимостей), по завершении переходит к большему.
+- Для каждой группы контроллер пишет per-role desired (`registry/group/{cg}/{mg}/{node_id}/{role}/desired`) только для **active-passive** ролей этой группы; остальные группы защищены обратным desired (active при demote, passive при promote), чтобы не начали переход раньше своей очереди.
+- `isGroupComplete` проверяет только **active-passive** роли группы; `active_active` роли всегда работают и не блокируют завершение фазы.
+- При abort или завершении все per-role desired ключи удаляются.
+
+**Определение текущей активной группы** (`currentActiveGroup`): группа считается активной если `desired=active` И `actual=active|promoting`. Дополнительно: группа с `desired=passive` и `actual=active|demoting` тоже считается активной (она ещё физически активна в процессе остановки).
+
+Группы с `managed=false` контроллером никогда не изменяются.
+
+`writeDesiredIfChanged` всегда записывает `managed=true` - контроллер управляет только группами в своей зоне ответственности.
+
+### commands.go - потребитель команд
+
+`CommandConsumer` отслеживает префикс `commands/` в etcd и обрабатывает входящие команды:
+
+| Команда | Действие |
 |---|---|
-| `promote` | Swaps priorities so the target group becomes highest-priority; controller applies two-phase switchover on next reconcile |
-| `demote` | Strips the specified active group of priority; auto-selects the best passive replacement (`managed=true`, `actual=passive`, `health=ok`, highest priority), swaps priorities, writes `desired=passive` to the demoted group and `desired=active` to the replacement. If the group already has `desired=passive`, re-triggers passive convergence instead |
-| `disable` | Sets `managed=false` on the group, preserving the current `desired` state; controller and workers stop managing it |
-| `enable` | Sets `managed=true`, preserving the current `desired` state; returns the group to normal management — inverse of `disable` |
-| `force_passive` | Requires `managed=false` and `desired=active`; writes `desired=passive, managed=true` to re-enter managed pool via passive convergence |
+| `promote` | Меняет приоритеты так, чтобы целевая группа стала наивысшего приоритета; контроллер применяет двухфазное переключение на следующем цикле согласования. Возвращает ошибку, если любые две группы имеют одинаковый приоритет |
+| `demote` | **Manual**: записывает только `desired=passive` для указанной группы - замена не выбирается и не активируется. **Automatic**: выбирает лучшего пассивного кандидата (`managed=true`, `actual=passive`, `health=ok`), меняет приоритеты, инициирует двухфазный switchover. Возвращает ошибку, если группа уже имеет `desired=passive` |
+| `disable` | Устанавливает `managed=false` для группы, сохраняя текущее значение `desired`; контроллер и воркеры прекращают управление |
+| `enable` | Устанавливает `managed=true`, сохраняя текущее значение `desired`; возвращает группу под нормальное управление - обратная операция к `disable` |
+| `force_passive` | Требует `managed=false`. Для active-passive групп: дополнительно требует `desired=active`. Для active-active групп: принудительная остановка независимо от `desired`. Записывает `desired=passive, managed=true`, чтобы воркеры выполнили `set_passive` |
+| `update_user` | Создаёт или обновляет `UserDocument` в `users/{username}`. Пароль принимается уже в виде хэша (`new_password_hash`) — хэширование выполняется в API-слое до постановки в очередь. При пустом `new_password_hash` пароль не изменяется; при пустом `new_role` роль не изменяется. |
+| `delete_user` | Удаляет `users/{username}` из etcd. Перед удалением проверяет через `store.Prefix` что пользователей больше одного. |
 
-Each command transitions through `pending → running → completed|failed` and is archived to `commands_history/{id}`.
+Каждая команда проходит через состояния `pending -> running -> completed|failed` и архивируется в `commands_history/{id}`.

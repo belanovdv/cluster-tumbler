@@ -1,4 +1,4 @@
-// Package model defines domain types and etcd key path functions.
+// Пакет model содержит доменные типы и функции построения путей ключей etcd.
 package model
 
 import "time"
@@ -15,8 +15,8 @@ type ActualState string
 const (
 	ActualActive   ActualState = "active"
 	ActualPassive  ActualState = "passive"
-	ActualStarting ActualState = "starting"
-	ActualStopping ActualState = "stopping"
+	ActualPromoting ActualState = "promoting"
+	ActualDemoting  ActualState = "demoting"
 	ActualFailed   ActualState = "failed"
 )
 
@@ -31,39 +31,34 @@ const (
 type DesiredDocument struct {
 	State     DesiredState `json:"state"`
 	Managed   bool         `json:"managed,omitempty"`
+	Forced    bool         `json:"forced,omitempty"`
+	UpdatedAt time.Time    `json:"updated_at"`
+}
+
+type StateDocument struct {
+	State     ActualState  `json:"state"`
+	Health    HealthStatus `json:"health"`
 	UpdatedAt time.Time    `json:"updated_at"`
 	Details   string       `json:"details,omitempty"`
 }
 
-type ActualDocument struct {
-	State     ActualState `json:"state"`
-	UpdatedAt time.Time   `json:"updated_at"`
-	Details   string      `json:"details,omitempty"`
-}
-
-type HealthDocument struct {
-	Status    HealthStatus `json:"status"`
-	UpdatedAt time.Time    `json:"updated_at"`
-	Details   string       `json:"details,omitempty"`
+// MGConfigDocDefaults хранит настройки по умолчанию для дочерних элементов группы управления.
+type MGConfigDocDefaults struct {
+	Roles map[string]RoleModeSetting `json:"roles,omitempty"`
 }
 
 type ManagementGroupConfigDocument struct {
-	Priority  int       `json:"priority"`
-	Roles     []string  `json:"roles,omitempty"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Name         string              `json:"name,omitempty"`
+	ClusterGroup string              `json:"cluster_group,omitempty"`
+	Mode         string              `json:"mode,omitempty"`
+	Priority     int                 `json:"priority"`
+	Defaults     MGConfigDocDefaults `json:"defaults,omitempty"`
+	UpdatedAt    time.Time           `json:"updated_at"`
 }
 
-type MembershipDocument struct {
-	ClusterGroup    string   `json:"cluster_group"`
-	ManagementGroup string   `json:"management_group"`
-	Priority        int      `json:"priority"`
-	Roles           []string `json:"roles"`
-}
-
-type RegistrationDocument struct {
-	NodeID      string               `json:"node_id"`
-	Memberships []MembershipDocument `json:"memberships"`
-	UpdatedAt   time.Time            `json:"updated_at"`
+// NodeRoleSettings хранит локальные настройки роли для конкретного узла.
+type NodeRoleSettings struct {
+	ActorsBaseDir string `json:"actors_base_dir,omitempty"`
 }
 
 type SessionDocument struct {
@@ -77,18 +72,21 @@ type LeadershipDocument struct {
 	UpdatedAt   time.Time `json:"updated_at"`
 }
 
-// CommandType identifies the kind of management command issued via POST /api/v1/commands.
+// CommandType определяет тип управляющей команды, передаваемой через POST /api/v1/commands.
 type CommandType string
 
 const (
-	CommandTypePromote      CommandType = "promote"       // swap priorities so target becomes highest-priority; controller runs two-phase switchover
-	CommandTypeDemote       CommandType = "demote"        // strip active group of priority; auto-selects best passive replacement; or re-triggers convergence if already passive
-	CommandTypeDisable      CommandType = "disable"       // set managed=false, preserving current desired state
-	CommandTypeEnable       CommandType = "enable"        // set managed=true, preserving current desired state
-	CommandTypeForcePassive CommandType = "force_passive" // force-stop services on a group with managed=false
+	CommandTypePromote      CommandType = "promote"       // меняет приоритеты, чтобы целевая группа стала наиболее приоритетной; контроллер выполняет двухфазное переключение
+	CommandTypeDemote       CommandType = "demote"        // снимает приоритет у активной группы; автоматически выбирает лучшую пассивную замену; ошибка если группа уже пассивна
+	CommandTypeDisable      CommandType = "disable"       // устанавливает managed=false, сохраняя текущее желаемое состояние
+	CommandTypeEnable       CommandType = "enable"        // устанавливает managed=true, сохраняя текущее желаемое состояние
+	CommandTypeForcePassive CommandType = "force_passive" // принудительно останавливает сервисы в группе с managed=false
+	CommandTypeRemoveNode   CommandType = "remove_node"   // удаляет регистрацию узла; запрещено если узел онлайн (сессия активна)
+	CommandTypeUpdateUser   CommandType = "update_user"   // создает или обновляет пользователя; требует роль administrator
+	CommandTypeDeleteUser   CommandType = "delete_user"   // удаляет пользователя; запрещено если пользователь единственный
 )
 
-// CommandStatus tracks the lifecycle stages of a queued command.
+// CommandStatus отслеживает стадии жизненного цикла поставленной в очередь команды.
 type CommandStatus string
 
 const (
@@ -98,12 +96,18 @@ const (
 	CommandFailed    CommandStatus = "failed"
 )
 
-// Command is written to commands/{id} by POST /api/v1/commands and processed by the leader consumer.
+// Command записывается в commands/{id} через POST /api/v1/commands и обрабатывается лидером-потребителем.
 type Command struct {
 	ID              string        `json:"id"`
 	Type            CommandType   `json:"type"`
-	ClusterGroup    string        `json:"cluster_group"`
-	ManagementGroup string        `json:"management_group"`
+	ClusterGroup    string        `json:"cluster_group,omitempty"`
+	ManagementGroup string        `json:"management_group,omitempty"`
+	NodeID          string        `json:"node_id,omitempty"`
+	RemoteAddr      string        `json:"remote_addr,omitempty"`
+	User            string        `json:"user,omitempty"`
+	TargetUsername  string        `json:"target_username,omitempty"`
+	NewPasswordHash string        `json:"new_password_hash,omitempty"`
+	NewRole         string        `json:"new_role,omitempty"`
 	Status          CommandStatus `json:"status"`
 	Error           string        `json:"error,omitempty"`
 	CreatedAt       time.Time     `json:"created_at"`
@@ -111,10 +115,39 @@ type Command struct {
 	FinishedAt      *time.Time    `json:"finished_at,omitempty"`
 }
 
-// ClusterConfigDocument is stored at config/_meta.
+// UserRole определяет уровень доступа пользователя.
+type UserRole string
+
+const (
+	UserRoleAdministrator UserRole = "administrator"
+	UserRoleOperator      UserRole = "operator"
+	UserRoleViewer        UserRole = "viewer"
+)
+
+// UserDocument хранится по пути users/{username}.
+type UserDocument struct {
+	Username     string    `json:"username"`
+	PasswordHash string    `json:"password_hash"`
+	Role         UserRole  `json:"role"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+// WebSessionDocument хранится по пути web_sessions/{token}.
+type WebSessionDocument struct {
+	Token        string    `json:"token"`
+	Username     string    `json:"username"`
+	Role         UserRole  `json:"role"`
+	CreatedAt    time.Time `json:"created_at"`
+	LastActiveAt time.Time `json:"last_active_at"`
+	ExpiresAt    time.Time `json:"expires_at"`
+}
+
+// ClusterConfigDocument хранится по пути config/_meta.
 type ClusterConfigDocument struct {
 	ID                  string    `json:"id"`
 	Name                string    `json:"name"`
+	Version             string    `json:"version,omitempty"`
 	FailoverMode        string    `json:"failover_mode,omitempty"`
 	LeaderTTL           string    `json:"leader_ttl,omitempty"`
 	LeaderRenewInterval string    `json:"leader_renew_interval,omitempty"`
@@ -122,11 +155,28 @@ type ClusterConfigDocument struct {
 	UpdatedAt           time.Time `json:"updated_at"`
 }
 
-// ClusterGroupConfigDocument is stored at config/cluster_groups/{group_id}.
+// RoleModeSetting описывает режим конкретной роли в кластерной группе.
+type RoleModeSetting struct {
+	Mode string `json:"mode"`
+}
+
+// CGDocumentDefaults хранит настройки по умолчанию для дочерних элементов кластерной группы.
+type CGDocumentDefaults struct {
+	ManagementGroups MGDocumentDefaults `json:"management_groups,omitempty"`
+}
+
+// MGDocumentDefaults хранит настройки по умолчанию для групп управления.
+type MGDocumentDefaults struct {
+	Mode string `json:"mode,omitempty"`
+}
+
+// ClusterGroupConfigDocument хранится по пути config/cluster_groups/{group_id}/_meta.
 type ClusterGroupConfigDocument struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID           string             `json:"id"`
+	Name         string             `json:"name"`
+	FailoverMode string             `json:"failover_mode,omitempty"`
+	Defaults     CGDocumentDefaults `json:"defaults,omitempty"`
+	UpdatedAt    time.Time          `json:"updated_at"`
 }
 
 type RoleTimeoutsDocument struct {
@@ -137,24 +187,46 @@ type RoleTimeoutsDocument struct {
 	DetailsMaxSize int    `json:"details_max_size,omitempty"`
 }
 
-// RoleConfigDocument is stored at config/roles/{role_id}.
+// RoleConfigDocument хранится по пути config/roles/{role_id}.
 type RoleConfigDocument struct {
-	ID        string              `json:"id"`
-	Name      string              `json:"name"`
-	Actors    map[string][]string `json:"actors,omitempty"`
+	ID        string               `json:"id"`
+	Name      string               `json:"name"`
+	Order     int                  `json:"order,omitempty"`
+	Actors    map[string][]string  `json:"actors,omitempty"`
 	Timeouts  RoleTimeoutsDocument `json:"timeouts"`
-	UpdatedAt time.Time           `json:"updated_at"`
+	UpdatedAt time.Time            `json:"updated_at"`
 }
 
-type MembershipRef struct {
-	ClusterGroup    string `json:"cluster_group"`
-	ManagementGroup string `json:"management_group"`
+// SwitchoverPhase - текущая фаза процедуры переключения активной группы.
+type SwitchoverPhase string
+
+const (
+	SwitchoverPhaseDemoting  SwitchoverPhase = "demoting"
+	SwitchoverPhasePromoting SwitchoverPhase = "promoting"
+)
+
+// SwitchoverDocument хранится по пути registry/group/{cluster_group}/switchover на время переключения.
+// Удаляется по завершении или отмене процедуры.
+// GroupOrder - текущая выполняемая очередь ролей по order; 0 означает что упорядоченное выполнение завершено.
+type SwitchoverDocument struct {
+	Phase      SwitchoverPhase `json:"phase"`
+	FromMG     string          `json:"from_mg"`
+	ToMG       string          `json:"to_mg"`
+	GroupOrder int             `json:"group_order,omitempty"`
+	StartedAt  time.Time       `json:"started_at"`
+	Deadline   time.Time       `json:"deadline"`
 }
 
-// NodeConfigDocument is stored at config/nodes/{node_id}.
+// NodeConfigDocument хранится по пути config/nodes/{node_id}.
 type NodeConfigDocument struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Memberships []MembershipRef `json:"memberships,omitempty"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	ID               string                      `json:"id"`
+	Name             string                      `json:"name"`
+	Version          string                      `json:"version,omitempty"`
+	MachineID        string                      `json:"machine_id,omitempty"`
+	IPv4             string                      `json:"ipv4,omitempty"`
+	Hostname         string                      `json:"hostname,omitempty"`
+	ManagementGroups []string                    `json:"management_groups,omitempty"`
+	Roles            []string                    `json:"roles,omitempty"`
+	RoleSettings     map[string]NodeRoleSettings `json:"role_settings,omitempty"`
+	UpdatedAt        time.Time                   `json:"updated_at"`
 }

@@ -1,0 +1,59 @@
+etcd:
+  endpoints:
+    - astra-pg0.ha.ptsecurity.ru:2379
+    - astra-pg1.ha.ptsecurity.ru:2379
+    - astra-core-svc.ha.ptsecurity.ru:2379
+  dial_timeout: 3s
+  retry_interval: 1s
+
+logger:
+  level: info
+  format: plain
+  console: true
+  file: "mp-core1.log"
+
+api:
+  listen: ":5082"
+  cert_file: ./test/testdata/certs/https.crt
+  key_file: ./test/testdata/certs/https.key
+  ca_file: ./test/testdata/certs/rootCA.crt
+  # token: "your-secret-token"  # optional; if set, all /api/v1/* requests require Authorization: Bearer <token>
+
+cluster:
+  id: astra-cluster-dc
+  name: "ASTRA DC cluster"
+  defaults:
+    cluster_groups:
+      failover_mode: manual
+  leader_ttl: 2s
+  leader_renew_interval: 500ms
+  session_ttl: 30s
+
+cluster_groups:
+  GeoDC:
+    name: "GEO DataCenters"
+
+management_groups:
+  DC1:
+    name: "Data Center 1"
+    cluster_group: GeoDC
+    mode: active_passive
+    priority: 2
+    defaults:
+      roles:
+        RmqMessagebus:
+          mode: active_active
+
+node:
+  node_id: mp-core1
+  name: "astra-core1.ha.ptsecurity.ru"
+  actors_base_dir: "."
+  management_groups:
+    - DC1
+  roles:
+    - Core
+    - ManagementAndConfiguration
+    - KB
+    - Observability
+    - RmqMessagebus
+    - Keepalived

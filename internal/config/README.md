@@ -1,11 +1,11 @@
 # internal/config
 
-Local YAML config loading and etcd-based config overlay.
+Загрузка локальной YAML-конфигурации и наложение значений из etcd.
 
-`config.go` — defines all config structs, loads and validates `config.yaml`. Notable:
-- `RolesMap.UnmarshalYAML` extracts the reserved `defaults` key and applies it as a base to every role entry (zero-value fields inherit from defaults).
-- `ActorCommand` accepts both YAML string (`"script.sh arg"`) and list form.
-- `Merge` returns a shallow-copied `*Config` with etcd values overriding local where non-empty; node-local fields (endpoints, listen, node_id, actors_base_dir) are always taken from local.
-- `ResolveActorPath` joins a relative actor path with `Node.ActorsBaseDir`.
+`config.go` - определяет все структуры конфигурации, загружает и валидирует `config.yaml`. Ключевые особенности:
+- `RolesMap.UnmarshalYAML` извлекает зарезервированный ключ `defaults` и применяет его как базу к каждой записи роли (поля с нулевым значением наследуются из defaults).
+- `ActorCommand` принимает как строку YAML (`"script.sh arg"`), так и список.
+- `Merge` возвращает shallow-копию `*Config` с override значениями из etcd там, где они не пусты; node-локальные поля (endpoints, listen, node_id, actors_base_dir, management_groups, roles) всегда берутся из локальной конфигурации.
+- `ResolveActorPathForRole(role, execPath)` объединяет относительный путь к актору с `Node.RoleSettings[role].ActorsBaseDir` (если задан) или с `Node.ActorsBaseDir`.
 
-`watcher.go` — `Watcher` watches the `config/{cluster_id}` prefix in etcd and rebuilds the merged config snapshot on each change. Currently logs the change; live propagation to running agents is a future concern.
+`watcher.go` - `Watcher` следит за префиксом `config/{cluster_id}` в etcd и перестраивает сводный снапшот конфигурации при каждом изменении. В настоящее время только логирует изменение; живое распространение на запущенных агентов - задача будущего.

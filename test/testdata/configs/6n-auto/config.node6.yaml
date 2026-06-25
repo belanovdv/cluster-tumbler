@@ -1,0 +1,51 @@
+etcd:
+  endpoints:
+    - ds-cluster-node3.mp10.ptsecurity.ru:2379
+    - ds-cluster-node4.mp10.ptsecurity.ru:2379
+    - ds-cluster-node5.mp10.ptsecurity.ru:2379
+  dial_timeout: 3s
+  retry_interval: 1s
+
+logger:
+  level: info
+  format: plain
+  console: true
+  file: ""
+
+api:
+  listen: ":5080"
+  cert_file: ./test/testdata/certs/https.crt
+  key_file: ./test/testdata/certs/https.key
+  ca_file: ./test/testdata/certs/rootCA.crt
+  # token: "your-secret-token"  # optional; if set, all /api/v1/* requests require Authorization: Bearer <token>
+
+cluster:
+  id: cluster6
+  name: "GEO cluster 6 nodes auto failover"
+  defaults:
+    cluster_groups:
+      failover_mode: auto
+  leader_ttl: 2s
+  leader_renew_interval: 500ms
+  session_ttl: 30s
+
+cluster_groups:
+  geo_dc:
+    name: "Cluster GEO DC"
+
+node:
+  node_id: node6
+  name: "mp-siem-svc.cluster.local"
+  actors_base_dir: "."
+  management_groups:
+    - DC-arbiters
+  roles:
+    - RmqMessagebus
+    - SiemStorage
+
+management_groups:
+  DC-arbiters:
+    name: "DataCenter Arbiters"
+    cluster_group: geo_dc
+    mode: active_active
+    priority: 3

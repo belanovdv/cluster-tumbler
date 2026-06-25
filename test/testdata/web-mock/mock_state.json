@@ -1,0 +1,597 @@
+{
+  "ready": true,
+  "revision": 429729,
+  "cluster": {
+    "id": "cluster6",
+    "name": "GEO cluster 6 nodes manual failover",
+    "version": "dev",
+    "failover_mode": "manual",
+    "leadership": {
+      "owner_node_id": "node2",
+      "lease_id": 5045049269657361524,
+      "updated_at": "2026-05-22T12:19:06.340767588Z"
+    },
+    "config": {
+      "geo_dc": {
+        "DC-arbiters": {
+          "name": "DataCenter Arbiters",
+          "cluster_group": "geo_dc",
+          "mode": "active_active",
+          "priority": 3,
+          "defaults": {},
+          "updated_at": "2026-05-22T12:14:11.37041757Z"
+        },
+        "DC1": {
+          "name": "DataCenter 1",
+          "cluster_group": "geo_dc",
+          "mode": "active_passive",
+          "priority": 1,
+          "defaults": {
+            "roles": {
+              "elasticsearch": {
+                "mode": "active_active"
+              },
+              "rmq": {
+                "mode": "active_active"
+              }
+            }
+          },
+          "updated_at": "2026-05-22T12:22:05.030253078Z"
+        },
+        "DC2": {
+          "name": "DataCenter 2",
+          "cluster_group": "geo_dc",
+          "mode": "active_passive",
+          "priority": 2,
+          "defaults": {
+            "roles": {
+              "elasticsearch": {
+                "mode": "active_active"
+              },
+              "rmq": {
+                "mode": "active_active"
+              }
+            }
+          },
+          "updated_at": "2026-05-22T12:22:05.031156862Z"
+        }
+      }
+    },
+    "registry": {
+      "node1": {
+        "id": "node1",
+        "name": "mp-core0.cluster.local",
+        "version": "dev",
+        "machine_id": "344a79a6db3145f599d6b6022221f99c",
+        "ipv4": "10.20.248.78",
+        "hostname": "ds-cluster-node1",
+        "management_groups": [
+          "DC1"
+        ],
+        "roles": [
+          "core",
+          "mc",
+          "rmq",
+          "postgresql",
+          "observability",
+          "logconnector"
+        ],
+        "updated_at": "2026-05-22T12:20:03.248428108Z"
+      },
+      "node2": {
+        "id": "node2",
+        "name": "mp-siem0.cluster.local",
+        "version": "dev",
+        "machine_id": "344a79a6db3145f599d6b6022221f99c",
+        "ipv4": "10.20.248.44",
+        "hostname": "ds-cluster-node2",
+        "management_groups": [
+          "DC1"
+        ],
+        "roles": [
+          "siemserver",
+          "rmq",
+          "elasticsearch"
+        ],
+        "updated_at": "2026-05-22T12:10:39.921169868Z"
+      },
+      "node3": {
+        "id": "node3",
+        "name": "mp-core3.cluster.local",
+        "version": "dev",
+        "machine_id": "344a79a6db3145f599d6b6022221f99c",
+        "ipv4": "10.20.248.66",
+        "hostname": "ds-cluster-node3",
+        "management_groups": [
+          "DC2"
+        ],
+        "roles": [
+          "core",
+          "mc",
+          "rmq",
+          "postgresql",
+          "observability",
+          "logconnector"
+        ],
+        "updated_at": "2026-05-22T12:12:46.187608801Z"
+      },
+      "node4": {
+        "id": "node4",
+        "name": "mp-siem1.cluster.local",
+        "version": "dev",
+        "machine_id": "344a79a6db3145f599d6b6022221f99c",
+        "ipv4": "10.20.248.77",
+        "hostname": "ds-cluster-node4",
+        "management_groups": [
+          "DC2"
+        ],
+        "roles": [
+          "siemserver",
+          "rmq",
+          "elasticsearch"
+        ],
+        "updated_at": "2026-05-22T12:13:45.561522507Z"
+      },
+      "node5": {
+        "id": "node5",
+        "name": "mp-core-svc.cluster.local",
+        "version": "dev",
+        "machine_id": "344a79a6db3145f599d6b6022221f99c",
+        "ipv4": "10.20.248.67",
+        "hostname": "ds-cluster-node5",
+        "management_groups": [
+          "DC-arbiters"
+        ],
+        "roles": [
+          "rmq"
+        ],
+        "updated_at": "2026-05-22T12:14:08.036173612Z"
+      },
+      "node6": {
+        "id": "node6",
+        "name": "mp-siem-svc.cluster.local",
+        "version": "dev",
+        "machine_id": "344a79a6db3145f599d6b6022221f99c",
+        "ipv4": "10.20.248.54",
+        "hostname": "ds-cluster-node6",
+        "management_groups": [
+          "DC-arbiters"
+        ],
+        "roles": [
+          "rmq",
+          "elasticsearch"
+        ],
+        "updated_at": "2026-05-22T12:14:11.369382261Z"
+      }
+    },
+    "session": {
+      "node1": {
+        "node_id": "node1",
+        "updated_at": "2026-05-22T12:20:03.254452934Z"
+      },
+      "node2": {
+        "node_id": "node2",
+        "updated_at": "2026-05-22T12:10:39.926886746Z"
+      },
+      "node3": {
+        "node_id": "node3",
+        "updated_at": "2026-05-22T12:12:46.192791392Z"
+      },
+      "node4": {
+        "node_id": "node4",
+        "updated_at": "2026-05-22T12:13:45.568463602Z"
+      },
+      "node5": {
+        "node_id": "node5",
+        "updated_at": "2026-05-22T12:14:08.043290694Z"
+      },
+      "node6": {
+        "node_id": "node6",
+        "updated_at": "2026-05-22T12:14:11.376029271Z"
+      }
+    },
+    "groups": {
+      "geo_dc": {
+        "id": "geo_dc",
+        "name": "Cluster GEO DC",
+        "failover_mode": "manual",
+        "switchover": {
+          "phase": "none"
+        },
+        "management_groups": {
+          "DC-arbiters": {
+            "id": "DC-arbiters",
+            "name": "DataCenter Arbiters",
+            "mode": "active_active",
+            "config": {
+              "name": "DataCenter Arbiters",
+              "cluster_group": "geo_dc",
+              "mode": "active_active",
+              "priority": 3,
+              "defaults": {},
+              "updated_at": "2026-05-22T12:14:11.37041757Z"
+            },
+            "desired": {
+              "state": "passive",
+              "managed": true,
+              "updated_at": "2026-05-22T12:15:51.467545909Z"
+            },
+            "state": {
+              "details": "",
+              "health": "ok",
+              "state": "active",
+              "updated_at": "2026-05-22T12:14:09.548514652Z"
+            },
+            "controls": {
+              "state": {
+                "action": "force_passive",
+                "available": true
+              },
+              "management": {
+                "action": "disable",
+                "available": true
+              }
+            },
+            "nodes": {
+              "node5": {
+                "id": "node5",
+                "name": "mp-core-svc.cluster.local",
+                "roles": {
+                  "rmq": {
+                    "id": "rmq",
+                    "name": "RabbitMQ",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/rmq/rmq_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:14:09.546188309Z"
+                    }
+                  }
+                }
+              },
+              "node6": {
+                "id": "node6",
+                "name": "mp-siem-svc.cluster.local",
+                "roles": {
+                  "elasticsearch": {
+                    "id": "elasticsearch",
+                    "name": "Elasticsearch",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/es/es_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:14:12.878299254Z"
+                    }
+                  },
+                  "rmq": {
+                    "id": "rmq",
+                    "name": "RabbitMQ",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/rmq/rmq_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:14:12.878939006Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "DC1": {
+            "id": "DC1",
+            "name": "DataCenter 1",
+            "config": {
+              "name": "DataCenter 1",
+              "cluster_group": "geo_dc",
+              "mode": "active_passive",
+              "priority": 1,
+              "defaults": {
+                "roles": {
+                  "elasticsearch": {
+                    "mode": "active_active"
+                  },
+                  "rmq": {
+                    "mode": "active_active"
+                  }
+                }
+              },
+              "updated_at": "2026-05-22T12:22:05.030253078Z"
+            },
+            "desired": {
+              "state": "active",
+              "managed": true,
+              "updated_at": "2026-05-22T12:22:11.203024196Z"
+            },
+            "state": {
+              "details": "",
+              "health": "ok",
+              "state": "active",
+              "updated_at": "2026-05-22T12:22:17.431966109Z"
+            },
+            "controls": {
+              "state": {
+                "action": "demote",
+                "available": true
+              },
+              "management": {
+                "action": "disable",
+                "available": true
+              }
+            },
+            "nodes": {
+              "node1": {
+                "id": "node1",
+                "name": "mp-core0.cluster.local",
+                "roles": {
+                  "core": {
+                    "id": "core",
+                    "name": "Core VM",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/core/core_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:22:16.273047221Z"
+                    }
+                  },
+                  "logconnector": {
+                    "id": "logconnector",
+                    "name": "Log Connector",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/logconn/logconn_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:22:16.281012714Z"
+                    }
+                  },
+                  "mc": {
+                    "id": "mc",
+                    "name": "PTMC",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/mc/mc_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:22:16.280088434Z"
+                    }
+                  },
+                  "observability": {
+                    "id": "observability",
+                    "name": "Observability",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/observ/observ_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:22:16.278762658Z"
+                    }
+                  },
+                  "postgresql": {
+                    "id": "postgresql",
+                    "name": "Postgresql Patroni",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/pg/pg_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:22:16.273820346Z"
+                    }
+                  },
+                  "rmq": {
+                    "id": "rmq",
+                    "name": "RabbitMQ",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/rmq/rmq_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:20:04.765181023Z"
+                    }
+                  }
+                }
+              },
+              "node2": {
+                "id": "node2",
+                "name": "mp-siem0.cluster.local",
+                "roles": {
+                  "elasticsearch": {
+                    "id": "elasticsearch",
+                    "name": "Elasticsearch",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/es/es_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:10:41.433508453Z"
+                    }
+                  },
+                  "rmq": {
+                    "id": "rmq",
+                    "name": "RabbitMQ",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/rmq/rmq_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:10:41.429982312Z"
+                    }
+                  },
+                  "siemserver": {
+                    "id": "siemserver",
+                    "name": "Siem Server",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/siem/siem_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:22:17.429988622Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "DC2": {
+            "id": "DC2",
+            "name": "DataCenter 2",
+            "config": {
+              "name": "DataCenter 2",
+              "cluster_group": "geo_dc",
+              "mode": "active_passive",
+              "priority": 2,
+              "defaults": {
+                "roles": {
+                  "elasticsearch": {
+                    "mode": "active_active"
+                  },
+                  "rmq": {
+                    "mode": "active_active"
+                  }
+                }
+              },
+              "updated_at": "2026-05-22T12:22:05.031156862Z"
+            },
+            "desired": {
+              "state": "passive",
+              "managed": true,
+              "updated_at": "2026-05-22T12:22:05.035745958Z"
+            },
+            "state": {
+              "details": "",
+              "health": "ok",
+              "state": "passive",
+              "updated_at": "2026-05-22T12:22:11.200188785Z"
+            },
+            "controls": {
+              "state": {
+                "action": "promote",
+                "available": true
+              },
+              "management": {
+                "action": "disable",
+                "available": true
+              }
+            },
+            "nodes": {
+              "node3": {
+                "id": "node3",
+                "name": "mp-core3.cluster.local",
+                "roles": {
+                  "core": {
+                    "id": "core",
+                    "name": "Core VM",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/core/core_start.signal removed\\n\"}",
+                      "health": "ok",
+                      "state": "passive",
+                      "updated_at": "2026-05-22T12:22:11.196265963Z"
+                    }
+                  },
+                  "logconnector": {
+                    "id": "logconnector",
+                    "name": "Log Connector",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/logconn/logconn_start.signal removed\\n\"}",
+                      "health": "ok",
+                      "state": "passive",
+                      "updated_at": "2026-05-22T12:22:11.196116485Z"
+                    }
+                  },
+                  "mc": {
+                    "id": "mc",
+                    "name": "PTMC",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/mc/mc_start.signal removed\\n\"}",
+                      "health": "ok",
+                      "state": "passive",
+                      "updated_at": "2026-05-22T12:22:11.196326441Z"
+                    }
+                  },
+                  "observability": {
+                    "id": "observability",
+                    "name": "Observability",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/observ/observ_start.signal removed\\n\"}",
+                      "health": "ok",
+                      "state": "passive",
+                      "updated_at": "2026-05-22T12:22:10.205448985Z"
+                    }
+                  },
+                  "postgresql": {
+                    "id": "postgresql",
+                    "name": "Postgresql Patroni",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/pg/pg_start.signal removed\\n\"}",
+                      "health": "ok",
+                      "state": "passive",
+                      "updated_at": "2026-05-22T12:22:11.197985586Z"
+                    }
+                  },
+                  "rmq": {
+                    "id": "rmq",
+                    "name": "RabbitMQ",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/rmq/rmq_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:12:47.69764473Z"
+                    }
+                  }
+                }
+              },
+              "node4": {
+                "id": "node4",
+                "name": "mp-siem1.cluster.local",
+                "roles": {
+                  "elasticsearch": {
+                    "id": "elasticsearch",
+                    "name": "Elasticsearch",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/es/es_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:13:47.073552521Z"
+                    }
+                  },
+                  "rmq": {
+                    "id": "rmq",
+                    "name": "RabbitMQ",
+                    "mode": "active_active",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/rmq/rmq_start.signal found\\n\"}",
+                      "health": "ok",
+                      "state": "active",
+                      "updated_at": "2026-05-22T12:13:47.07276018Z"
+                    }
+                  },
+                  "siemserver": {
+                    "id": "siemserver",
+                    "name": "Siem Server",
+                    "mode": "active_passive",
+                    "state": {
+                      "details": "{\"message\":\"file /tmp/siem/siem_start.signal removed\\n\"}",
+                      "health": "ok",
+                      "state": "passive",
+                      "updated_at": "2026-05-22T12:22:10.083457995Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

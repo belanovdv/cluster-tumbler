@@ -14,9 +14,12 @@ coverage.html
 .env.*
 *.env
 
-# IDE — VS Code (tasks.json is tracked; everything else is local)
+# IDE — VS Code 
 .vscode/*
-!.vscode/tasks.json
+
+# Claude AI 
+.claude/*
+
 
 # IDE — JetBrains
 .idea/

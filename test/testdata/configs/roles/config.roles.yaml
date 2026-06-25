@@ -1,0 +1,103 @@
+roles:
+  defaults:
+    timeouts:
+      exec: 5s
+      converge: 10s
+      retry_interval: 1s
+      check_interval: 5s
+      details_max_size: 4096
+
+  SqlStorage:
+    name: "Postgresql Patroni"
+    order: 1
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh pg"
+      set_active: "test/testdata/scripts/set_active.sh pg"
+      probe_passive: "test/testdata/scripts/probe_passive.sh pg"
+      set_passive: "test/testdata/scripts/set_passive.sh pg"
+      force_stop: "test/testdata/scripts/force_stop.sh pg"
+  Core:
+    name: "Core VM"
+    order: 3
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh core"
+      set_active: "test/testdata/scripts/set_active.sh core"
+      probe_passive: "test/testdata/scripts/probe_passive.sh core"
+      set_passive: "test/testdata/scripts/set_passive.sh core"
+      force_stop: "test/testdata/scripts/force_stop.sh core"
+
+  ManagementAndConfiguration:
+    name: "PTMC"
+    order: 2
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh mc"
+      set_active: "test/testdata/scripts/set_active.sh mc"
+      probe_passive: "test/testdata/scripts/probe_passive.sh mc"
+      set_passive: "test/testdata/scripts/set_passive.sh mc"
+      force_stop: "test/testdata/scripts/force_stop.sh mc"
+  RmqMessagebus:
+    name: "RabbitMQ"
+    order: 1
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh rmq"
+      set_active: "test/testdata/scripts/set_active.sh rmq"
+      probe_passive: "test/testdata/scripts/probe_passive.sh rmq"
+      set_passive: "test/testdata/scripts/set_passive.sh rmq"
+      force_stop: "test/testdata/scripts/force_stop.sh rmq"
+  SiemServer:
+    name: "Siem Server"
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh siem"
+      set_active: "test/testdata/scripts/set_active.sh siem"
+      probe_passive: "test/testdata/scripts/probe_passive.sh siem"
+      set_passive: "test/testdata/scripts/set_passive.sh siem"
+      force_stop: "test/testdata/scripts/force_stop.sh siem"
+    timeouts:
+      exec: 20s
+      converge: 30s
+  SiemStorage:
+    name: "Elasticsearch"
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh es"
+      set_active: "test/testdata/scripts/set_active.sh es"
+      probe_passive: "test/testdata/scripts/probe_passive.sh es"
+      set_passive: "test/testdata/scripts/set_passive.sh es"
+      force_stop: "test/testdata/scripts/force_stop.sh es"
+    timeouts:
+      exec: 25s
+      converge: 40s
+  Observability:
+    name: "Observability"
+    order: 2
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh observ"
+      set_active: "test/testdata/scripts/set_active.sh observ"
+      probe_passive: "test/testdata/scripts/probe_passive.sh observ"
+      set_passive: "test/testdata/scripts/set_passive.sh observ"
+      force_stop: "test/testdata/scripts/force_stop.sh observ"
+  LogConnector:
+    name: "Log Connector"
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh logconn"
+      set_active: "test/testdata/scripts/set_active.sh logconn"
+      probe_passive: "test/testdata/scripts/probe_passive.sh logconn"
+      set_passive: "test/testdata/scripts/set_passive.sh logconn"
+      force_stop: "test/testdata/scripts/force_stop.sh logconn"
+  KB:
+    name: "KB"
+    order: 3
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh kb"
+      set_active: "test/testdata/scripts/set_active.sh kb"
+      probe_passive: "test/testdata/scripts/probe_passive.sh kb"
+      set_passive: "test/testdata/scripts/set_passive.sh kb"
+      force_stop: "test/testdata/scripts/force_stop.sh kb"
+  Keepalived:
+    name: "Keepalived"
+    order: 1
+    actors:
+      probe_active: "test/testdata/scripts/probe_active.sh keepalived"
+      set_active: "test/testdata/scripts/set_active.sh keepalived"
+      probe_passive: "test/testdata/scripts/probe_passive.sh keepalived"
+      set_passive: "test/testdata/scripts/set_passive.sh keepalived"
+      force_stop: "test/testdata/scripts/force_stop.sh keepalived"

@@ -1,4 +1,4 @@
-// Package lease manages etcd leases for node session presence and cluster leadership.
+// Пакет lease управляет etcd-лизами для поддержания сессии узла и выборов лидера кластера.
 package lease
 
 import (
@@ -28,13 +28,34 @@ func NewSession(cfg *config.Config, etcdClient *etcd.Client, log *zap.Logger) *S
 }
 
 func (m *SessionManager) Run(ctx context.Context) error {
-	m.log.Debug("starting session manager")
+	m.log.Info("starting session manager")
 
 	ttl := int64(m.cfg.Cluster.SessionTTL.Duration.Seconds())
 	if ttl <= 0 {
 		ttl = 30
 	}
 
+	for {
+		err := m.runOnce(ctx, ttl)
+		if ctx.Err() != nil {
+			m.log.Info("session manager stopped")
+			return ctx.Err()
+		}
+		if err != nil {
+			m.log.Warn("session error, retrying", zap.Error(err))
+		}
+		// err == nil: keepalive channel closed - лиз истек, переустанавливаем сессию
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(m.cfg.Etcd.RetryInterval.Duration):
+		}
+	}
+}
+
+// runOnce выполняет один жизненный цикл сессии: grant -> write -> keepalive.
+// Возвращает nil если keepalive channel закрылся (лиз истек); error при сбое grant/write.
+func (m *SessionManager) runOnce(ctx context.Context, ttl int64) error {
 	leaseID, err := m.etcd.GrantLease(ctx, ttl)
 	if err != nil {
 		return err
@@ -43,41 +64,9 @@ func (m *SessionManager) Run(ctx context.Context) error {
 
 	m.etcd.SetSessionLeaseID(leaseID)
 
-	now := time.Now().UTC()
-
-	memberships := make([]model.MembershipDocument, 0, len(m.cfg.Node.Memberships))
-	for _, membership := range m.cfg.Node.Memberships {
-		mgCfg := m.cfg.ManagementGroups[membership.ClusterGroup][membership.ManagementGroup]
-		memberships = append(memberships, model.MembershipDocument{
-			ClusterGroup:    membership.ClusterGroup,
-			ManagementGroup: membership.ManagementGroup,
-			Priority:        mgCfg.Priority,
-			Roles:           mgCfg.Roles,
-		})
-	}
-
-	registration := model.RegistrationDocument{
-		NodeID:      m.cfg.Node.NodeID,
-		Memberships: memberships,
-		UpdatedAt:   now,
-	}
-
-	registrationData, err := json.Marshal(registration)
-	if err != nil {
-		return err
-	}
-
-	registrationKey := model.Registry(m.cfg.Cluster.ID, m.cfg.Node.NodeID)
-
-	m.log.Debug("writing global registration", zap.String("key", registrationKey))
-
-	if err := m.etcd.Put(ctx, registrationKey, registrationData); err != nil {
-		return err
-	}
-
 	sessionDoc := model.SessionDocument{
 		NodeID:    m.cfg.Node.NodeID,
-		UpdatedAt: now,
+		UpdatedAt: time.Now().UTC(),
 	}
 
 	sessionData, err := json.Marshal(sessionDoc)
@@ -87,8 +76,7 @@ func (m *SessionManager) Run(ctx context.Context) error {
 
 	sessionKey := model.Session(m.cfg.Cluster.ID, m.cfg.Node.NodeID)
 
-	m.log.Debug(
-		"writing global session",
+	m.log.Debug("writing global session",
 		zap.String("key", sessionKey),
 		zap.Int64("lease_id", int64(leaseID)),
 	)
@@ -106,12 +94,10 @@ func (m *SessionManager) Run(ctx context.Context) error {
 		select {
 		case _, ok := <-keepAliveCh:
 			if !ok {
-				m.log.Warn("session keepalive channel closed")
+				m.log.Warn("session keepalive channel closed, lease lost")
 				return nil
 			}
-
 		case <-ctx.Done():
-			m.log.Debug("session manager stopped")
 			return ctx.Err()
 		}
 	}

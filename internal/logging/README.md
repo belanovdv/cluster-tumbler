@@ -1,5 +1,5 @@
 # internal/logging
 
-Structured logger construction and component tagging.
+Создание структурированных логгеров и тегирование компонентов.
 
-Builds a `zap.Logger` from config (level, plain/JSON format, console and/or file output). `WithComponent` attaches a `component` field to a logger instance so log lines from different packages are distinguishable without adding a call-site field everywhere.
+Формирует `zap.Logger` из конфигурации (уровень, plain/JSON формат, вывод в консоль и/или файл). `WithComponent` добавляет поле `component` к экземпляру логгера, чтобы строки логов из разных пакетов были различимы без добавления дополнительного поля в каждом месте вызова.
